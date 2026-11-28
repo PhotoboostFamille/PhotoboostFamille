@@ -424,7 +424,7 @@ function dress(x,f,P){
 /* ---------- Dessin des cadres ---------- */
 function diamond(x,px,py,s){x.beginPath();x.moveTo(px,py-s);x.lineTo(px+s,py);x.lineTo(px,py+s);x.lineTo(px-s,py);x.closePath();x.fill()}
 function drawFrame(x,cw,ch){
-  const u=Math.min(cw,ch)/100,f=S.frame,cap=(S.caption||'').trim();
+  const u=Math.min(cw,ch)/100,f=S.frame,cap=(S.caption||'').trim();let capY=ch-14*u;
   x.save();
   if(f==='polaroid'){
     x.fillStyle='#f7f5f0';
@@ -476,7 +476,7 @@ function drawFrame(x,cw,ch){
   }
   else if(f==='globe'){
     /* Boule à neige : la photo n'apparaît que dans la sphère de verre, la neige tombe dedans */
-    const r=Math.min(cw*.44,ch*.4),cx=cw/2,cy=(ch-2.14*r)/2+r,t=performance.now()/1000;
+    const r=Math.min(cw*.49,ch/2.2),cx=cw/2,cy=(ch-2.14*r)/2+r,t=performance.now()/1000;
     let sd=11;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
     const bg=x.createLinearGradient(0,0,0,ch);bg.addColorStop(0,'#0d1630');bg.addColorStop(1,'#26406e');
     x.fillStyle=bg;x.beginPath();x.rect(0,0,cw,ch);x.arc(cx,cy,r,0,Math.PI*2,true);x.fill('evenodd');
@@ -509,7 +509,7 @@ function drawFrame(x,cw,ch){
     x.fillStyle=gd;
     x.beginPath();x.ellipse(cx,top,tw*1.02,.045*r,0,0,7);x.fill();
     x.fillRect(cx-bw-.02*r,bot-.05*r,2*bw+.04*r,.06*r);
-    const by=(top+bot)/2;x.fillStyle='#f7e08a';
+    const by=(top+bot)/2;x.fillStyle='#f7e08a';capY=by+.01*r;
     if(!cap)for(const k of [-.5,0,.5]){x.beginPath();x.arc(cx+k*tw,by,.035*r,0,7);x.fill()}
   }
   if(cap){
@@ -518,7 +518,7 @@ function drawFrame(x,cw,ch){
     x.font=`700 ${fs}px ui-rounded,"Avenir Next","Segoe UI",system-ui,sans-serif`;
     if(f==='polaroid'){x.fillStyle='#16203a';x.fillText(cap,cw/2,ch-7*u,cw-12*u)}
     else{
-      const y=ch-14*u,hgt=fs*1.7,r=hgt/2,tw=Math.min(x.measureText(cap).width+6*u,cw-8*u),x0=cw/2-tw/2;
+      const y=capY,hgt=fs*1.7,r=hgt/2,tw=Math.min(x.measureText(cap).width+6*u,cw-8*u),x0=cw/2-tw/2;
       x.fillStyle='rgba(15,20,40,.72)';x.beginPath();
       x.arc(x0+r,y,r,Math.PI/2,Math.PI*1.5);x.arc(x0+tw-r,y,r,-Math.PI/2,Math.PI/2);x.closePath();x.fill();
       x.fillStyle='#fff';x.fillText(cap,cw/2,y,tw-4*u);
