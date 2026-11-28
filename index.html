@@ -118,14 +118,32 @@ body{background:#000}
 .menu{display:flex;flex-wrap:wrap;justify-content:center;gap:2.5vmin;margin-top:1vmin}
 .menu button{display:flex;align-items:center;gap:.6em;min-height:max(52px,7.5vmin);padding:0 1.4em;border-radius:99px;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);font-weight:700;font-size:max(17px,2.6vmin);cursor:pointer}
 .menu svg{width:1.3em;height:1.3em}
+/* ---------- Accueil de Noël : neige + petit train autour du bouton ---------- */
+#snow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+#welcome>*:not(#snow){position:relative;z-index:1}
+.gowrap{--s:max(200px,42vmin);--r:calc(var(--s)/2 + max(16px,3.4vmin));position:relative;width:calc(var(--r)*2 + max(40px,8vmin));height:calc(var(--r)*2 + max(40px,8vmin));margin:calc(max(16px,3vmin)*-1) 0;display:grid;place-items:center}
+.track{position:absolute;left:50%;top:50%;width:calc(var(--r)*2);height:calc(var(--r)*2);margin:calc(var(--r)*-1) 0 0 calc(var(--r)*-1);border-radius:50%;border:max(3px,.55vmin) dashed rgba(255,255,255,.35);pointer-events:none}
+.arm{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;animation:orbit 14s linear infinite}
+.car{position:absolute;left:calc(max(40px,8vmin)/-2);bottom:calc(var(--r) - max(2px,.3vmin));width:max(40px,8vmin);height:auto;display:block;filter:drop-shadow(0 .4vmin .5vmin rgba(0,0,0,.45))}
+.car.loco{width:max(46px,9vmin);left:calc(max(46px,9vmin)/-2)}
+@keyframes orbit{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.arm{animation:none}#snow{display:none}}
 </style>
 </head>
 <body>
 <div id="welcome">
   <h1>Photobooth</h1>
-  <button id="go" type="button" aria-label="Ouvrir le photobooth">
+  <canvas id="snow" aria-hidden="true"></canvas>
+  <div class="gowrap">
+    <div class="track" aria-hidden="true"></div>
+    <div class="arm" style="animation-delay:-2.35s"><svg class="car loco" viewBox="0 0 48 32" aria-hidden="true"><g transform="translate(48 0) scale(-1 1)"><rect x="27" y="2" width="16" height="18" rx="2" fill="#b3201c"/><rect x="30" y="5" width="10" height="7" rx="1" fill="#ffe39a"/><rect x="25" y="0" width="20" height="3" rx="1" fill="#2a2a2a"/><rect x="4" y="11" width="25" height="13" rx="5" fill="#e4413a"/><rect x="8" y="3" width="6" height="9" fill="#2a2a2a"/><rect x="6" y="2" width="10" height="3" rx="1" fill="#2a2a2a"/><rect x="4" y="14" width="25" height="2" fill="#ffd54a"/><circle cx="3" cy="17" r="2.6" fill="#ffd54a"/><rect x="2" y="22" width="44" height="3" fill="#2a2a2a"/><circle cx="11" cy="27" r="4.5" fill="#2a2a2a" stroke="#cfd6e2" stroke-width="1.5"/><circle cx="22" cy="27" r="4.5" fill="#2a2a2a" stroke="#cfd6e2" stroke-width="1.5"/><circle cx="37" cy="26" r="5.5" fill="#2a2a2a" stroke="#cfd6e2" stroke-width="1.5"/></g></svg></div>
+    <div class="arm" style="animation-delay:-1.55s"><svg class="car" viewBox="0 0 40 32" aria-hidden="true"><rect x="7" y="5" width="11" height="10" fill="#e4413a"/><rect x="11.5" y="5" width="2" height="10" fill="#ffd54a"/><rect x="20" y="7" width="12" height="8" fill="#3fa0e8"/><rect x="25" y="7" width="2" height="8" fill="#fff"/><rect x="3" y="14" width="34" height="10" rx="2" fill="#2e7d4f"/><rect x="3" y="16" width="34" height="2" fill="#ffd54a"/><rect x="0" y="22" width="40" height="3" fill="#2a2a2a"/><circle cx="11" cy="27" r="4.5" fill="#2a2a2a" stroke="#cfd6e2" stroke-width="1.5"/><circle cx="29" cy="27" r="4.5" fill="#2a2a2a" stroke="#cfd6e2" stroke-width="1.5"/></svg></div>
+    <div class="arm" style="animation-delay:-.78s"><svg class="car" viewBox="0 0 40 32" aria-hidden="true"><path d="M20 1l7 8h-3l5 6H11l5-6h-3z" fill="#2e9d4f"/><circle cx="20" cy="1.5" r="1.8" fill="#ffd54a"/><circle cx="17" cy="9" r="1.2" fill="#e4413a"/><circle cx="23" cy="12" r="1.2" fill="#ffd54a"/><rect x="3" y="14" width="34" height="10" rx="2" fill="#1f5fa8"/><rect x="3" y="16" width="34" height="2" fill="#ffd54a"/><rect x="0" y="22" width="40" height="3" fill="#2a2a2a"/><circle cx="11" cy="27" r="4.5" fill="#2a2a2a" stroke="#cfd6e2" stroke-width="1.5"/><circle cx="29" cy="27" r="4.5" fill="#2a2a2a" stroke="#cfd6e2" stroke-width="1.5"/></svg></div>
+    <div class="arm" style="animation-delay:0s"><svg class="car" viewBox="0 0 40 32" aria-hidden="true"><circle cx="20" cy="10" r="5" fill="#fff"/><circle cx="20" cy="4" r="3.5" fill="#fff"/><rect x="17" y="0" width="6" height="2" fill="#2a2a2a"/><path d="M20 4l3 1-3 .6z" fill="#ff8a2a"/><rect x="3" y="14" width="34" height="10" rx="2" fill="#8a3fa8"/><rect x="3" y="16" width="34" height="2" fill="#ffd54a"/><rect x="0" y="22" width="40" height="3" fill="#2a2a2a"/><circle cx="11" cy="27" r="4.5" fill="#2a2a2a" stroke="#cfd6e2" stroke-width="1.5"/><circle cx="29" cy="27" r="4.5" fill="#2a2a2a" stroke="#cfd6e2" stroke-width="1.5"/></svg></div>
+    <button id="go" type="button" aria-label="Ouvrir le photobooth">
     <svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M8 22a5 5 0 0 1 5-5h8l4-6h14l4 6h8a5 5 0 0 1 5 5v26a5 5 0 0 1-5 5H13a5 5 0 0 1-5-5z"/><circle cx="32" cy="34" r="10"/><circle cx="49" cy="25" r="1.5" fill="#fff"/></svg>
   </button>
+  </div>
   <p>Touchez l’appareil photo pour commencer</p>
   <div class="menu">
     <button type="button" id="gear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Réglages</button>
@@ -810,6 +828,26 @@ $('back').onclick=()=>{
   if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
   const w=$('welcome');w.hidden=false;requestAnimationFrame(()=>w.classList.remove('off'));
 };
+// ---------- Neige sur l'accueil (s'arrête quand l'accueil est caché) ----------
+(()=>{
+  const c=$('snow'),w=$('welcome'),x=c.getContext('2d');
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  let W=0,H=0,flakes=[],last=0,running=false;
+  const mk=top=>({x:Math.random()*W,y:top?-10:Math.random()*H,r:1.5+Math.random()*3.5,v:25+Math.random()*45,d:Math.random()*6.28,s:.4+Math.random()*1.2,o:.5+Math.random()*.5});
+  function size(){const dpr=Math.min(2,devicePixelRatio||1);W=w.clientWidth||innerWidth;H=w.clientHeight||innerHeight;c.width=W*dpr;c.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);
+    const n=Math.round(Math.min(140,W*H/9000));while(flakes.length<n)flakes.push(mk(false));flakes.length=n}
+  function frame(t){
+    if(w.hidden){running=false;return}
+    const dt=Math.min(.05,(t-(last||t))/1000);last=t;
+    x.clearRect(0,0,W,H);x.fillStyle='#fff';
+    for(const f of flakes){f.y+=f.v*dt;f.d+=f.s*dt;f.x+=Math.sin(f.d)*12*dt;
+      if(f.y>H+10||f.x<-10||f.x>W+10)Object.assign(f,mk(true));
+      x.globalAlpha=f.o;x.beginPath();x.arc(f.x,f.y,f.r,0,6.283);x.fill()}
+    x.globalAlpha=1;requestAnimationFrame(frame)}
+  function start(){if(running||w.hidden)return;running=true;last=0;size();requestAnimationFrame(frame)}
+  addEventListener('resize',size);size();start();
+  new MutationObserver(start).observe(w,{attributes:true,attributeFilter:['hidden']});
+})();
 paint();fit();tick();
 if(accOn())ensureFaces();
 </script>
