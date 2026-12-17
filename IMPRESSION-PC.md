@@ -72,13 +72,13 @@ Ces valeurs ne sont pas secrètes : elles indiquent seulement quel projet utilis
 **Windows** (créer un raccourci sur le bureau, champ « Cible ») :
 
 ```
-"C:\Program Files\Google\Chrome\Application\chrome.exe" --user-data-dir="C:\photoboost-chrome" --kiosk-printing https://photoboostfamille.github.io/photoboostfamille/
+"C:\Program Files\Google\Chrome\Application\chrome.exe" --user-data-dir="C:\photoboost-chrome" --kiosk-printing https://photoboostfamille.github.io/PhotoboostFamille/
 ```
 
 **Mac** (dans le Terminal) :
 
 ```
-open -na "Google Chrome" --args --user-data-dir="$HOME/photoboost-chrome" --kiosk-printing https://photoboostfamille.github.io/photoboostfamille/
+open -na "Google Chrome" --args --user-data-dir="$HOME/photoboost-chrome" --kiosk-printing https://photoboostfamille.github.io/PhotoboostFamille/
 ```
 
 Pour l'étape 2, utilise la même commande sans `--kiosk-printing`. Tu peux ajouter `--kiosk` pour le plein écran (on en sort avec Alt + F4 sur Windows, Cmd + Q sur Mac).
