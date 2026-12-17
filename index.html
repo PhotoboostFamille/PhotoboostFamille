@@ -128,6 +128,23 @@ body{background:#000}
 .car.loco{width:max(46px,9vmin);left:calc(max(46px,9vmin)/-2)}
 @keyframes orbit{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.arm{animation:none}#snow{display:none}}
+/* ---------- Admin et impression par l'ordinateur ---------- */
+input[type=email],input[type=password]{min-height:48px;padding:0 .8rem;border-radius:.6rem;border:1px solid rgba(255,255,255,.35);background:#1d2a44;-webkit-user-select:text;user-select:text}
+.note{font-size:.95rem;opacity:.85;line-height:1.4;margin-bottom:1rem}
+#admErr{min-height:1.2em;color:#ffb4ae;font-weight:600;margin-bottom:.4rem}
+#admin [hidden]{display:none}
+#modeTag{padding:.45em 1.1em;border-radius:99px;background:#2e9d4f;font-weight:700;font-size:max(15px,2.2vmin)}
+#modeTag[hidden]{display:none}
+#station{position:fixed;inset:0;z-index:60;background:radial-gradient(circle at 50% 40%,#2a3c60 0,var(--bg) 60%,var(--deep) 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vmin;padding:5vmin;text-align:center}
+#station[hidden]{display:none}
+#station h1{font-size:max(28px,5vmin)}
+#stState{font-size:max(18px,3vmin);font-weight:700}
+#stInfo{font-size:max(16px,2.4vmin);opacity:.85;line-height:1.4;max-width:46em}
+#stLast{max-width:min(70vw,560px);max-height:48vh;border-radius:10px;background:#fff;padding:8px;box-shadow:0 2vmin 6vmin rgba(0,0,0,.5)}
+#stLast[hidden]{display:none}
+.dot{display:inline-block;width:.7em;height:.7em;border-radius:50%;background:#e4413a;margin-right:.4em}
+.dot.on{background:#3ad06a}
+@media print{#station{display:none!important}}
 </style>
 </head>
 <body>
@@ -140,15 +157,17 @@ body{background:#000}
     <div class="arm" style="animation-delay:-1.55s"><svg class="car" viewBox="0 0 40 32" aria-hidden="true"><rect x="7" y="5" width="11" height="10" fill="#e4413a"/><rect x="11.5" y="5" width="2" height="10" fill="#ffd54a"/><rect x="20" y="7" width="12" height="8" fill="#3fa0e8"/><rect x="25" y="7" width="2" height="8" fill="#fff"/><rect x="3" y="14" width="34" height="10" rx="2" fill="#2e7d4f"/><rect x="3" y="16" width="34" height="2" fill="#ffd54a"/><rect x="0" y="22" width="40" height="3" fill="#2a2a2a"/><circle cx="11" cy="27" r="4.5" fill="#2a2a2a" stroke="#cfd6e2" stroke-width="1.5"/><circle cx="29" cy="27" r="4.5" fill="#2a2a2a" stroke="#cfd6e2" stroke-width="1.5"/></svg></div>
     <div class="arm" style="animation-delay:-.78s"><svg class="car" viewBox="0 0 40 32" aria-hidden="true"><path d="M20 1l7 8h-3l5 6H11l5-6h-3z" fill="#2e9d4f"/><circle cx="20" cy="1.5" r="1.8" fill="#ffd54a"/><circle cx="17" cy="9" r="1.2" fill="#e4413a"/><circle cx="23" cy="12" r="1.2" fill="#ffd54a"/><rect x="3" y="14" width="34" height="10" rx="2" fill="#1f5fa8"/><rect x="3" y="16" width="34" height="2" fill="#ffd54a"/><rect x="0" y="22" width="40" height="3" fill="#2a2a2a"/><circle cx="11" cy="27" r="4.5" fill="#2a2a2a" stroke="#cfd6e2" stroke-width="1.5"/><circle cx="29" cy="27" r="4.5" fill="#2a2a2a" stroke="#cfd6e2" stroke-width="1.5"/></svg></div>
     <div class="arm" style="animation-delay:0s"><svg class="car" viewBox="0 0 40 32" aria-hidden="true"><circle cx="20" cy="10" r="5" fill="#fff"/><circle cx="20" cy="4" r="3.5" fill="#fff"/><rect x="17" y="0" width="6" height="2" fill="#2a2a2a"/><path d="M20 4l3 1-3 .6z" fill="#ff8a2a"/><rect x="3" y="14" width="34" height="10" rx="2" fill="#8a3fa8"/><rect x="3" y="16" width="34" height="2" fill="#ffd54a"/><rect x="0" y="22" width="40" height="3" fill="#2a2a2a"/><circle cx="11" cy="27" r="4.5" fill="#2a2a2a" stroke="#cfd6e2" stroke-width="1.5"/><circle cx="29" cy="27" r="4.5" fill="#2a2a2a" stroke="#cfd6e2" stroke-width="1.5"/></svg></div>
-    <button id="go" type="button" aria-label="Ouvrir le photobooth">
+    <button id="go" type="button" aria-label="Photoboost : ouvrir le photobooth">
     <svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M8 22a5 5 0 0 1 5-5h8l4-6h14l4 6h8a5 5 0 0 1 5 5v26a5 5 0 0 1-5 5H13a5 5 0 0 1-5-5z"/><circle cx="32" cy="34" r="10"/><circle cx="49" cy="25" r="1.5" fill="#fff"/></svg>
   </button>
   </div>
-  <p>Touchez l’appareil photo pour commencer</p>
+  <p>Photoboost : touchez l’appareil photo pour commencer</p>
+  <p id="modeTag" hidden>Impression par l’ordinateur</p>
   <div class="menu">
     <button type="button" id="gear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Réglages</button>
     <button type="button" id="galBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 9"/></svg>Galerie</button>
     <button type="button" id="fxBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3l1.8 5.2L18 10l-5.2 1.8L11 17l-1.8-5.2L4 10l5.2-1.8z"/><path d="M19 16v4M17 18h4"/></svg>Texte et date</button>
+    <button type="button" id="admBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Admin</button>
   </div>
 </div>
 <div id="app" data-s="live">
@@ -256,6 +275,43 @@ body{background:#000}
     <button class="pill main">Terminé</button>
   </form>
 </dialog>
+
+<dialog id="admin">
+  <form id="admLogin">
+    <h2>Admin</h2>
+    <p class="note">Entrez votre code pour choisir l’impression par l’ordinateur.</p>
+    <label id="admEmailRow">E-mail du compte
+      <input type="email" id="admEmail" autocomplete="off" autocapitalize="off" spellcheck="false">
+    </label>
+    <label>Code
+      <input type="password" id="admCode" autocomplete="off">
+    </label>
+    <p id="admErr" role="alert"></p>
+    <button class="pill main" id="admOk" type="submit">Valider</button>
+    <button class="pill" type="button" id="admOther" hidden>Utiliser un autre compte</button>
+    <button class="pill" type="button" id="admCancel">Annuler</button>
+  </form>
+  <div id="admMenu" hidden>
+    <h2>Admin</h2>
+    <p class="note">Que doit faire cet appareil ?</p>
+    <button class="pill main" type="button" id="modeRelay">Photoboost : imprimer sur l’ordinateur</button>
+    <button class="pill" type="button" id="modeStation">PC : poste d’impression</button>
+    <button class="pill" type="button" id="modeTablet">Tablette seule (AirPrint)</button>
+    <button class="pill" type="button" id="admOut">Se déconnecter</button>
+    <button class="pill" type="button" id="admClose">Fermer</button>
+  </div>
+</dialog>
+
+<div id="station" hidden>
+  <h1>Poste d’impression</h1>
+  <p id="stState"><span class="dot" id="stDot"></span><span id="stText">Connexion…</span></p>
+  <img id="stLast" alt="Dernière photo imprimée" hidden>
+  <p id="stInfo">Laissez cette fenêtre ouverte et au premier plan. Les photos envoyées par l’iPad s’impriment toutes seules, puis sont effacées en ligne.</p>
+  <div class="menu">
+    <button type="button" id="stPause">Pause</button>
+    <button type="button" id="stQuit">Quitter</button>
+  </div>
+</div>
 
 <div id="flash"></div>
 <div id="toast" role="status" hidden></div>
@@ -623,7 +679,9 @@ function download(file){
   setTimeout(()=>URL.revokeObjectURL(u),60000);
 }
 async function doPrint(file,r,url){
-  file=file||shareFile;r=r||lockR;if(url)$('sheetImg').src=url;
+  file=file||shareFile;r=r||lockR;
+  if(relay)return sendToPC(file,r);
+  if(url)$('sheetImg').src=url;
   /* Les imprimantes photo (Canon Selphy…) veulent une image, pas le PDF que fabrique l'impression du navigateur.
      On envoie donc la photo JPEG, déjà au format du papier, via le partage du système. */
   if(S.printMode!=='page'&&file){
@@ -866,6 +924,143 @@ $('back').onclick=()=>{
   if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
   const w=$('welcome');w.hidden=false;requestAnimationFrame(()=>w.classList.remove('off'));
 };
+/* ---------- Admin : impression par l'ordinateur, via Firebase ----------
+   Par défaut le site imprime depuis la tablette (AirPrint), sans rien envoyer en ligne.
+   Après le code Admin, l'iPad peut envoyer chaque photo à un ordinateur « poste d'impression »
+   qui l'imprime aussitôt, puis l'efface de Firebase.
+   Les valeurs ci-dessous ne sont pas secrètes : elles disent seulement quel projet Firebase utiliser.
+   La protection vient du code (compte Firebase) et des règles de la base, limitées au compte d'elio.
+   Collez ici le bloc firebaseConfig donné par la console Firebase (voir IMPRESSION-PC.md). */
+const FIREBASE_CONFIG={
+  apiKey:"AIzaSyDbi-kncjEobH37N7e5YF5qmkxwRXVdRGk",
+  authDomain:"photoboost-cc847.firebaseapp.com",
+  databaseURL:"https://photoboost-cc847-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId:"photoboost-cc847",
+  storageBucket:"photoboost-cc847.firebasestorage.app",
+  messagingSenderId:"644485883174",
+  appId:"1:644485883174:web:955d2c582651b8e6090de7"
+};
+const FB_SDK='https://www.gstatic.com/firebasejs/13.5.1/';
+let fb=null,relay=false,sending=false;
+async function fbInit(){
+  if(fb)return fb;
+  if(!FIREBASE_CONFIG)throw {code:'noconfig'};
+  const [A,Au,D]=await Promise.all(['app','auth','database'].map(m=>import(FB_SDK+'firebase-'+m+'.js')));
+  const fa=A.initializeApp(FIREBASE_CONFIG);
+  /* Connexion gardée en mémoire seulement : il faut retaper le code à chaque ouverture du site. */
+  const auth=Au.initializeAuth(fa,{persistence:Au.inMemoryPersistence});
+  fb={auth,db:D.getDatabase(fa),Au,D};
+  return fb;
+}
+const signedIn=()=>!!(fb&&fb.auth.currentUser);
+function loginError(e){
+  const c=e&&e.code||'';
+  if(c==='noconfig')return 'Firebase n’est pas encore configuré dans le site (voir le guide IMPRESSION-PC.md).';
+  if(/invalid-credential|wrong-password|user-not-found|invalid-email|missing-password|user-disabled/.test(c))return 'E-mail ou code incorrect.';
+  if(/too-many-requests/.test(c))return 'Trop d’essais. Patientez quelques minutes.';
+  if(/network/.test(c)||e instanceof TypeError)return 'Pas de connexion Internet.';
+  return 'Connexion impossible ('+(c||'erreur')+').';
+}
+const EMAIL_KEY='photobooth-admin-email';
+function adminView(){
+  const ok=signedIn();
+  $('admLogin').hidden=ok;$('admMenu').hidden=!ok;
+  if(!ok){
+    let saved='';try{saved=localStorage.getItem(EMAIL_KEY)||''}catch(e){}
+    $('admEmail').value=saved;$('admEmailRow').hidden=!!saved;$('admOther').hidden=!saved;
+    $('admCode').value='';$('admErr').textContent='';
+  }
+}
+function setRelay(on){relay=on;$('modeTag').hidden=!on}
+$('admBtn').onclick=()=>{adminView();$('admin').showModal();if(!signedIn())setTimeout(()=>($('admEmailRow').hidden?$('admCode'):$('admEmail')).focus(),50)};
+$('admCancel').onclick=()=>$('admin').close();
+$('admClose').onclick=()=>$('admin').close();
+$('admOther').onclick=()=>{try{localStorage.removeItem(EMAIL_KEY)}catch(e){}adminView();$('admEmail').focus()};
+$('admLogin').onsubmit=async ev=>{
+  ev.preventDefault();
+  const email=$('admEmail').value.trim(),code=$('admCode').value,b=$('admOk');
+  if(!email||!code){$('admErr').textContent='Entrez l’e-mail et le code.';return}
+  b.disabled=true;$('admErr').textContent='Connexion…';
+  try{
+    const f=await fbInit();
+    await f.Au.signInWithEmailAndPassword(f.auth,email,code);
+    try{localStorage.setItem(EMAIL_KEY,email)}catch(e){}
+    $('admCode').value='';adminView();
+  }catch(e){$('admErr').textContent=loginError(e)}
+  finally{b.disabled=false}
+};
+$('modeRelay').onclick=()=>{setRelay(true);$('admin').close();toast('Les photos seront imprimées sur l’ordinateur « poste d’impression ».');$('go').click()};
+$('modeTablet').onclick=()=>{setRelay(false);$('admin').close();toast('Impression depuis la tablette (AirPrint).')};
+$('modeStation').onclick=()=>{$('admin').close();startStation()};
+$('admOut').onclick=async()=>{setRelay(false);stopStation();try{await fb.Au.signOut(fb.auth)}catch(e){}adminView()};
+
+/* Côté iPad : envoie la photo à l'ordinateur. */
+function readAsDataURL(blob){return new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(f.result);f.onerror=()=>rej(f.error);f.readAsDataURL(blob)})}
+async function sendToPC(file,r){
+  if(!file)return;
+  if(!signedIn()){setRelay(false);toast('Session Admin terminée : impression depuis la tablette. Retapez le code dans Admin pour imprimer sur l’ordinateur.');return}
+  if(sending)return;
+  sending=true;$('print').disabled=true;toast('Envoi à l’imprimante…');
+  try{
+    const {D,db:d}=fb;
+    await D.push(D.ref(d,'jobs'),{t:D.serverTimestamp(),r:r||1,paper:S.paper,img:await readAsDataURL(file)});
+    toast('Photo envoyée à l’imprimante ✓');
+  }catch(e){toast('Envoi impossible ('+(e&&e.code||'réseau')+'). Vérifiez Internet, puis réessayez.')}
+  finally{sending=false;$('print').disabled=false}
+}
+
+/* Côté ordinateur : poste d'impression. Lancer Chrome avec --kiosk-printing pour imprimer sans fenêtre. */
+let stOn=false,stPaused=false,stBusy=false,stQueue=[],stCount=0,stOffs=[];
+function stStatus(t,on){$('stText').textContent=t;$('stDot').classList.toggle('on',!!on)}
+let stLive=false;
+function stRefresh(){
+  if(!stOn)return;
+  const wait=stQueue.length?` · ${stQueue.length} en attente`:'';
+  if(!stLive)stStatus('Hors ligne, reconnexion…',false);
+  else if(stPaused)stStatus('En pause'+wait,false);
+  else stStatus(`Prêt · ${stCount} photo${stCount>1?'s':''} imprimée${stCount>1?'s':''}`+wait,true);
+}
+function startStation(){
+  if(!signedIn())return;
+  stOn=true;stPaused=false;stQueue=[];$('stPause').textContent='Pause';
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+  started=false;
+  $('welcome').hidden=true;$('station').hidden=false;
+  const {D,db:d}=fb;
+  stOffs.push(D.onValue(D.ref(d,'.info/connected'),s=>{stLive=!!s.val();stRefresh()}));
+  stOffs.push(D.onChildAdded(D.query(D.ref(d,'jobs'),D.orderByKey()),snap=>{stQueue.push(snap);stRefresh();stPump()},e=>stStatus('Accès refusé par Firebase : vérifiez les règles de la base ('+(e&&e.code||'')+').',false)));
+  keepAwake();stRefresh();
+}
+function stopStation(){
+  if(!stOn)return;
+  stOn=false;stOffs.forEach(off=>{try{off()}catch(e){}});stOffs=[];stQueue=[];
+  $('station').hidden=true;
+  const w=$('welcome');w.hidden=false;requestAnimationFrame(()=>w.classList.remove('off'));
+}
+async function stPump(){
+  if(!stOn||stBusy||stPaused||!stQueue.length)return;
+  stBusy=true;
+  const snap=stQueue.shift(),j=snap.val()||{};
+  try{
+    if(typeof j.img==='string'&&j.img.startsWith('data:image/')){
+      const im=$('sheetImg');im.src=j.img;try{await im.decode()}catch(e){}
+      const [ps,pl]=PAPERS[j.paper]||PAPERS['10x15'],land=(+j.r||1)>=1;
+      $('pageStyle').textContent=`@page{size:${land?pl:ps}mm ${land?ps:pl}mm;margin:0}`;
+      $('stLast').src=j.img;$('stLast').hidden=false;
+      await sleep(400);
+      window.print();
+      stCount++;
+    }
+    await fb.D.remove(snap.ref);
+  }catch(e){stStatus('Erreur pendant l’impression : '+(e&&e.code||e&&e.message||e),false);await sleep(3000)}
+  /* Petit temps de repos entre deux feuilles. */
+  await sleep(2500);
+  stBusy=false;stRefresh();stPump();
+}
+$('stPause').onclick=()=>{stPaused=!stPaused;$('stPause').textContent=stPaused?'Reprendre':'Pause';stRefresh();stPump()};
+$('stQuit').onclick=stopStation;
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&stOn)keepAwake()});
+
 // ---------- Neige sur l'accueil (s'arrête quand l'accueil est caché) ----------
 (()=>{
   const c=$('snow'),w=$('welcome'),x=c.getContext('2d');

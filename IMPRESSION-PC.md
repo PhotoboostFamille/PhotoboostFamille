@@ -1,0 +1,98 @@
+# Impression directe par un ordinateur
+
+Par défaut, rien ne change : le bouton **Photoboost** (l'appareil photo de l'accueil) imprime depuis l'iPad avec AirPrint, sans code et sans rien envoyer en ligne.
+
+Le bouton **Admin** demande le code (ton compte Firebase) à chaque ouverture du site, puis propose :
+
+- **Photoboost : imprimer sur l'ordinateur** (sur l'iPad) : chaque photo imprimée est envoyée à l'ordinateur au lieu d'AirPrint. Un badge vert « Impression par l'ordinateur » s'affiche sur l'accueil.
+- **PC : poste d'impression** (sur l'ordinateur) : l'ordinateur reçoit les photos, les imprime tout seul, puis les efface de Firebase.
+- **Tablette seule (AirPrint)** : revient à l'impression normale.
+
+Si la page est rechargée, la connexion est oubliée et l'iPad revient en mode tablette seule.
+
+## 1. Créer le projet Firebase (une seule fois, gratuit)
+
+1. Va sur <https://console.firebase.google.com> et clique sur **Créer un projet** (ex. « photoboost »). Google Analytics n'est pas utile.
+2. **Authentication** → **Commencer** → onglet **Sign-in method** → active **Adresse e-mail/Mot de passe** (laisse « lien par e-mail » désactivé).
+3. Authentication → onglet **Users** → **Ajouter un utilisateur** : ton e-mail et un mot de passe. Ce mot de passe est ton **code Admin**. Copie l'**UID** de l'utilisateur affiché dans la liste.
+4. Authentication → onglet **Paramètres** → **Actions des utilisateurs** : décoche **Activer la création (inscription)**, puis enregistre. Personne ne pourra se créer un compte depuis le site. (Même sans ce réglage, les règles de l'étape 6 refusent tout autre compte que le tien.)
+5. **Realtime Database** → **Créer une base de données** → région **Europe (europe-west1)** → **Démarrer en mode verrouillé**.
+6. Realtime Database → onglet **Règles** : remplace tout par ce texte, en mettant ton UID à la place de `TON_UID` (aux deux endroits), puis **Publier** :
+
+```json
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "jobs": {
+      ".read": "auth != null && auth.uid === 'TON_UID'",
+      ".write": "auth != null && auth.uid === 'TON_UID'",
+      "$job": {
+        ".validate": "newData.child('img').isString() && newData.child('img').val().length < 8000000"
+      }
+    }
+  }
+}
+```
+
+7. Roue dentée → **Paramètres du projet** → **Vos applications** → icône **`</>`** (Web) → donne un nom → **Enregistrer**. Copie le bloc `firebaseConfig` affiché.
+
+## 2. Mettre la configuration dans le site
+
+Dans `index.html`, cherche la ligne :
+
+```js
+const FIREBASE_CONFIG=null;
+```
+
+et remplace `null` par le contenu du bloc copié, par exemple :
+
+```js
+const FIREBASE_CONFIG={
+  apiKey: "AIza...",
+  authDomain: "photoboost-xxxx.firebaseapp.com",
+  databaseURL: "https://photoboost-xxxx-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "photoboost-xxxx",
+  storageBucket: "photoboost-xxxx.firebasestorage.app",
+  messagingSenderId: "123456789",
+  appId: "1:123456789:web:abc123"
+};
+```
+
+Vérifie que la ligne `databaseURL` est bien là (sinon copie l'adresse affichée en haut de la page Realtime Database).
+
+Ces valeurs ne sont pas secrètes : elles indiquent seulement quel projet utiliser. Elles peuvent aller dans le dépôt public. **Ne mets jamais ton mot de passe dans le site.** La sécurité vient de ton code et des règles de l'étape 6.
+
+## 3. Préparer l'ordinateur « poste d'impression »
+
+1. Branche l'imprimante (Canon Selphy…) et installe son pilote.
+2. Ouvre Chrome **une première fois normalement** avec un profil réservé au photobooth (commande ci-dessous, **sans** `--kiosk-printing`), va sur le site, fais **Ctrl + P** sur n'importe quelle page et choisis : la bonne imprimante, papier 10 × 15, marges **Aucune**, échelle 100 %. Chrome retient ces choix pour ce profil. Ferme Chrome.
+3. Lance ensuite Chrome avec l'impression automatique :
+
+**Windows** (créer un raccourci sur le bureau, champ « Cible ») :
+
+```
+"C:\Program Files\Google\Chrome\Application\chrome.exe" --user-data-dir="C:\photoboost-chrome" --kiosk-printing https://photoboostfamille.github.io/photoboostfamille/
+```
+
+**Mac** (dans le Terminal) :
+
+```
+open -na "Google Chrome" --args --user-data-dir="$HOME/photoboost-chrome" --kiosk-printing https://photoboostfamille.github.io/photoboostfamille/
+```
+
+Pour l'étape 2, utilise la même commande sans `--kiosk-printing`. Tu peux ajouter `--kiosk` pour le plein écran (on en sort avec Alt + F4 sur Windows, Cmd + Q sur Mac).
+
+4. Sur l'ordinateur : **Admin** → code → **PC : poste d'impression**. Le point vert indique que le poste est prêt. Laisse la fenêtre ouverte, au premier plan, et désactive la mise en veille de l'ordinateur.
+
+## 4. Sur l'iPad
+
+**Admin** → code → **Photoboost : imprimer sur l'ordinateur**. Quand on touche **Imprimer**, le message « Photo envoyée à l'imprimante ✓ » s'affiche et l'ordinateur imprime quelques secondes après. Les photos sont imprimées dans l'ordre, une par une, puis effacées de Firebase.
+
+## En cas de souci
+
+- « Firebase n'est pas encore configuré » : l'étape 2 n'est pas faite.
+- « E-mail ou code incorrect » : vérifie l'utilisateur créé à l'étape 3.
+- Sur le PC, « Accès refusé par Firebase » : l'UID dans les règles (étape 6) ne correspond pas à ton compte.
+- La fenêtre d'impression s'ouvre au lieu d'imprimer seule : Chrome n'a pas été lancé avec `--kiosk-printing` (ferme toutes les fenêtres de ce profil et relance le raccourci).
+- Mauvais format ou marges blanches : refais l'étape 3.2 dans le même profil.
