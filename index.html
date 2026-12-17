@@ -931,7 +931,15 @@ $('back').onclick=()=>{
    Les valeurs ci-dessous ne sont pas secrètes : elles disent seulement quel projet Firebase utiliser.
    La protection vient du code (compte Firebase) et des règles de la base, limitées au compte d'elio.
    Collez ici le bloc firebaseConfig donné par la console Firebase (voir IMPRESSION-PC.md). */
-const FIREBASE_CONFIG=null;
+const FIREBASE_CONFIG={
+  apiKey:"AIzaSyDbi-kncjEobH37N7e5YF5qmkxwRXVdRGk",
+  authDomain:"photoboost-cc847.firebaseapp.com",
+  databaseURL:"https://photoboost-cc847-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId:"photoboost-cc847",
+  storageBucket:"photoboost-cc847.firebasestorage.app",
+  messagingSenderId:"644485883174",
+  appId:"1:644485883174:web:955d2c582651b8e6090de7"
+};
 const FB_SDK='https://www.gstatic.com/firebasejs/13.5.1/';
 let fb=null,relay=false,sending=false;
 async function fbInit(){
