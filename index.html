@@ -66,8 +66,6 @@ dialog.big form{display:flex;flex-direction:column;flex:1;min-height:0}
 #galEmpty{margin:1rem 0}
 #galEmpty[hidden],#galClear[hidden]{display:none}
 #grid{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;align-content:start;margin:.8rem 0 1rem}
-#grid button{padding:0;border:0;border-radius:10px;overflow:hidden;background:#1d2a44;aspect-ratio:1;cursor:pointer}
-#grid img{width:100%;height:100%;object-fit:cover;display:block}
 #vImg{display:block;width:100%;max-height:58dvh;object-fit:contain;border-radius:10px;background:#0c1426;margin:.4rem 0 .8rem}
 .row{display:flex;gap:.6rem}
 .row .pill{margin-top:.4rem}
@@ -75,7 +73,8 @@ dialog.big form{display:flex;flex-direction:column;flex:1;min-height:0}
   html,body{height:auto;margin:0;overflow:visible;background:#fff}
   body>*:not(#sheet){display:none!important}
   #sheet{display:block}
-  #sheet img{display:block;width:100%;height:auto}
+  #sheet img{display:block;width:100%;height:auto;page-break-after:always;break-after:page}
+  #sheet img:last-child{page-break-after:auto;break-after:auto}
 }
 @media (prefers-reduced-motion:reduce){#num.pop{animation:none}#flash{transition:none}}
 /* Flèches de cadre et rangée d'effets façon Snap */
@@ -150,6 +149,60 @@ input[type=email],input[type=password]{min-height:48px;padding:0 .8rem;border-ra
 .nodialog dialog:not([open]){display:none}
 .nodialog dialog.sheet{left:0;right:0;top:auto;bottom:0;-webkit-transform:none;transform:none;max-height:60vh}
 .dlg-bd{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.6);z-index:100;display:none}
+.pill:disabled{opacity:.45;cursor:default}
+/* ---------- Mode photo : Texte, Date, Dessiner en haut à droite ---------- */
+#tools{position:absolute;z-index:4;right:max(2.5vmin,env(safe-area-inset-right));top:calc(max(2.5vmin,env(safe-area-inset-top)) + max(34px,7vmin));display:flex;flex-direction:column;gap:1.8vmin}
+#tools button{width:max(52px,8vmin);height:max(52px,8vmin);border-radius:50%;border:0;background:rgba(10,16,32,.5);color:#fff;display:grid;place-items:center;cursor:pointer;font-weight:800;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#tools svg{width:50%;height:50%}
+#tTxt{font-size:max(26px,4vmin);font-family:Georgia,"Times New Roman",serif}
+#tDate{font-size:max(14px,2.1vmin);letter-spacing:-.02em}
+#tools button[aria-pressed=true]{background:#fff;color:#16203a}
+[data-s=review] #tools,[data-s=count] #tools{display:none}
+#pad{position:absolute;left:0;top:0;right:0;bottom:0;z-index:6;display:none;touch-action:none;cursor:crosshair}
+#drawBar{position:absolute;z-index:7;left:50%;bottom:max(3vmin,env(safe-area-inset-bottom));-webkit-transform:translateX(-50%);transform:translateX(-50%);display:none;flex-wrap:wrap;align-items:center;justify-content:center;gap:1.6vmin;padding:1.4vmin 2.4vmin;border-radius:5vmin;background:rgba(10,16,32,.65);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);width:max-content;max-width:94vw}
+#app.drawing #pad{display:block}
+#app.drawing #drawBar{display:flex}
+#app.drawing .arrow,#app.drawing #lenses,#app.drawing #ring,#app.drawing #tools,#app.drawing #back,#app.drawing #bar{display:none!important}
+.sw{width:max(40px,6vmin);height:max(40px,6vmin);border-radius:50%;border:3px solid rgba(255,255,255,.45);padding:0;cursor:pointer}
+.sw[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.45)}
+.sz{width:max(40px,6vmin);height:max(40px,6vmin);border-radius:50%;border:2px solid rgba(255,255,255,.35);background:transparent;display:grid;place-items:center;padding:0;cursor:pointer}
+.sz i{display:block;border-radius:50%;background:#fff}
+.sz[aria-pressed=true]{background:rgba(255,255,255,.25);border-color:#fff}
+#drawBar .pill{min-height:max(44px,6.5vmin);font-size:max(16px,2.4vmin);padding:0 3vmin}
+/* ---------- Galerie : sélection multiple ---------- */
+.ghead{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:.6rem}
+.ghead h2{margin:0}
+.ghead button{min-height:44px;padding:0 1.2rem;border-radius:99px;border:0;background:rgba(255,255,255,.16);font-weight:700;cursor:pointer}
+.ghead button[hidden]{display:none}
+#grid .cell{display:flex;flex-direction:column;gap:6px;min-width:0}
+#grid .ph{position:relative;display:block;width:100%;padding:0;border:0;border-radius:10px;overflow:hidden;background:#1d2a44;aspect-ratio:1;cursor:pointer}
+#grid .ph img{width:100%;height:100%;object-fit:cover;display:block;transition:opacity .15s}
+.tick{position:absolute;right:8px;bottom:8px;width:30px;height:30px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.3);display:none;place-items:center;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.tick svg{width:70%;height:70%;opacity:0}
+.selecting .tick{display:grid}
+.cell.on .tick{background:#2f7cf6}
+.cell.on .tick svg{opacity:1}
+.cell.on .ph img{opacity:.7}
+.qty{display:none;align-items:center;justify-content:center;gap:8px}
+.cell.on .qty{display:flex}
+.qty button{width:40px;height:40px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:transparent;font-size:1.4rem;font-weight:700;line-height:1;padding:0;cursor:pointer}
+.qty span{min-width:2.2em;text-align:center;font-weight:700;font-size:.95rem}
+#selBar[hidden]{display:none}
+#selBar .pill{flex:1}
+.selecting #galClear,.selecting #galClose{display:none!important}
+/* ---------- Impressions en cours ---------- */
+#jobs{flex:1;min-height:0;overflow:auto;margin:.6rem 0 1rem;display:flex;flex-direction:column;gap:10px}
+.job{display:flex;align-items:center;gap:12px;padding:10px;border-radius:12px;background:#1d2a44}
+.job img{width:64px;height:64px;object-fit:cover;border-radius:8px;background:#0c1426;flex:none}
+.job .jt{flex:1;min-width:0;line-height:1.35}
+.job .js{font-weight:700}
+.job .jd{font-size:.88rem;opacity:.8}
+.job button{flex:none;min-height:44px;padding:0 1rem;border-radius:99px;border:2px solid rgba(255,255,255,.4);background:transparent;font-weight:700;cursor:pointer}
+.st-wait .js{color:#ffd27a}.st-printing .js{color:#8fd0ff}.st-sent .js{color:#7ee39a}.st-cancelled .js,.st-error .js{color:#ffb4ae}
+#prBadge{min-width:1.6em;height:1.6em;padding:0 .4em;border-radius:99px;background:var(--red);color:#fff;font-size:.8em;display:inline-grid;place-items:center}
+#prBadge[hidden]{display:none}
+#stDelayRow{display:flex;align-items:center;gap:.8rem;font-size:max(16px,2.2vmin)}
+#stDelayRow select{min-height:44px}
 </style>
 </head>
 <body>
@@ -171,7 +224,7 @@ input[type=email],input[type=password]{min-height:48px;padding:0 .8rem;border-ra
   <div class="menu">
     <button type="button" id="gear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Réglages</button>
     <button type="button" id="galBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 9"/></svg>Galerie</button>
-    <button type="button" id="fxBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3l1.8 5.2L18 10l-5.2 1.8L11 17l-1.8-5.2L4 10l5.2-1.8z"/><path d="M19 16v4M17 18h4"/></svg>Texte et date</button>
+    <button type="button" id="prBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>Impressions<span id="prBadge" hidden></span></button>
     <button type="button" id="admBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Admin</button>
   </div>
 </div>
@@ -184,6 +237,13 @@ input[type=email],input[type=password]{min-height:48px;padding:0 .8rem;border-ra
       <button id="back" type="button" aria-label="Retour au menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 5l-7 7 7 7"/></svg></button>
       <button class="arrow" id="prevF" type="button" aria-label="Cadre précédent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
       <button class="arrow" id="nextF" type="button" aria-label="Cadre suivant"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+      <div id="tools">
+        <button type="button" id="tTxt" aria-label="Ajouter un texte sur la photo" aria-pressed="false">T</button>
+        <button type="button" id="tDate" aria-label="Ajouter la date du jour" aria-pressed="false"></button>
+        <button type="button" id="tDraw" aria-label="Dessiner sur la photo" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg></button>
+      </div>
+      <div id="pad"></div>
+      <div id="drawBar"></div>
       <div id="label" aria-live="polite"></div>
       <div id="lenses" aria-label="Effets : faites glisser, puis touchez le rond pour prendre la photo"></div>
       <div id="ring"></div>
@@ -198,25 +258,38 @@ input[type=email],input[type=password]{min-height:48px;padding:0 .8rem;border-ra
   </div>
 </div>
 
-<dialog id="fx" class="sheet">
+<dialog id="fx">
   <form method="dialog">
-    <h2>Texte et date</h2>
+    <h2>Texte sur la photo</h2>
     <p id="fxStatus" role="status"></p>
-    <p class="gl">Date</p><div class="chips" id="chDate"></div>
-    <label>Légende sur la photo
-      <input type="text" id="cap" maxlength="40" placeholder="Ex. : Anniversaire de Léa">
+    <label>Votre texte
+      <input type="text" id="cap" maxlength="40" placeholder="Ex. : Anniversaire de Léa" enterkeyhint="done">
     </label>
-    <button class="pill main">Terminé</button>
+    <div class="row"><button type="button" class="pill" id="capClear">Effacer</button><button class="pill main">Terminé</button></div>
   </form>
 </dialog>
 
 <dialog id="gal" class="big">
   <form method="dialog">
-    <h2>Galerie</h2>
+    <div class="ghead"><h2>Galerie</h2><button type="button" id="galSel" hidden>Sélectionner</button></div>
     <p id="galInfo"></p>
     <p id="galEmpty" hidden>Aucune photo pour l’instant. Les prochaines photos apparaîtront ici.</p>
     <div id="grid"></div>
+    <div id="selBar" class="row" hidden>
+      <button type="button" class="pill main" id="selPrint">Imprimer</button>
+      <button type="button" class="pill" id="selDel">Supprimer</button>
+    </div>
     <button type="button" class="pill" id="galClear" hidden>Tout supprimer</button>
+    <button class="pill main" id="galClose">Fermer</button>
+  </form>
+</dialog>
+
+<dialog id="prints" class="big">
+  <form method="dialog">
+    <h2>Impressions</h2>
+    <p id="prInfo" class="note"></p>
+    <div id="jobs"></div>
+    <button type="button" class="pill" id="prCancelAll" hidden>Annuler tout ce qui attend</button>
     <button class="pill main">Fermer</button>
   </form>
 </dialog>
@@ -312,6 +385,12 @@ input[type=email],input[type=password]{min-height:48px;padding:0 .8rem;border-ra
   <p id="stState"><span class="dot" id="stDot"></span><span id="stText">Connexion…</span></p>
   <img id="stLast" alt="Dernière photo imprimée" hidden>
   <p id="stInfo">Laissez cette fenêtre ouverte et au premier plan. Les photos envoyées par l’iPad s’impriment toutes seules, puis sont effacées en ligne.</p>
+  <label id="stDelayRow">Attente entre deux impressions
+    <select id="stDelay">
+      <option value="3">3 secondes</option><option value="10">10 secondes</option><option value="20">20 secondes</option>
+      <option value="30">30 secondes</option><option value="45">45 secondes</option><option value="60">1 minute</option><option value="90">1 min 30</option>
+    </select>
+  </label>
   <div class="menu">
     <button type="button" id="stPause">Pause</button>
     <button type="button" id="stQuit">Quitter</button>
@@ -342,7 +421,7 @@ if(!window.HTMLDialogElement||typeof HTMLDialogElement.prototype.showModal!=='fu
   });
 }
 const app=$('app'),photo=$('photo'),video=$('video'),shot=$('shot'),num=$('num'),view=$('view'),vctx=view.getContext('2d');
-let S={paper:'10x15',orient:'auto',delay:3,mirror:false,facing:'user',frame:'none',hat:'none',stache:false,glasses:false,caption:'',keep:168,autosave:true,beard:false,showDate:false,layout:'one',printMode:'image'};
+let S={paper:'10x15',orient:'auto',delay:3,mirror:false,facing:'user',frame:'none',hat:'none',stache:false,glasses:false,caption:'',keep:168,autosave:true,beard:false,showDate:false,layout:'one',printMode:'image',stDelay:10};
 try{Object.assign(S,JSON.parse(localStorage.getItem('photobooth')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('photobooth',JSON.stringify(S))}catch(e){}};
 let stream=null,lockR=null,busy=false,dataUrl='',wake=null,previewMirror=true;
@@ -618,6 +697,8 @@ function render(x,cw,ch,mirror,fc){
   const P=l=>{const px=((l.x*vw-sx)/sw)*cw;return{x:mirror?cw-px:px,y:((l.y*vh-sy)/sh)*ch}};
   for(const f of fc)if(f&&f.length>454)dress(x,f,P);
   drawFrame(x,cw,ch);
+  const k=cw/sw;drawInk(x,cw,ch,k);
+  return k;
 }
 function tick(){
   requestAnimationFrame(tick);
@@ -626,7 +707,7 @@ function tick(){
   else if(landmarker&&(++frameN%2===0)){
     try{faces=landmarker.detectForVideo(video,performance.now()).faceLandmarks||[]}catch(e){faces=[]}
   }
-  render(vctx,view.width,view.height,previewMirror,faces);
+  pk=render(vctx,view.width,view.height,previewMirror,faces);
 }
 function captureCanvas(cw,ch){
   const c=document.createElement('canvas');c.width=cw;c.height=ch;
@@ -697,7 +778,8 @@ function download(file){
 }
 async function doPrint(file,r,url){
   file=file||shareFile;r=r||lockR;
-  if(relay)return sendToPC(file,r);
+  if(relay)return sendToPC([{blob:file,r,n:1}]);
+  clearExtra();
   if(url)$('sheetImg').src=url;
   /* Les imprimantes photo (Canon Selphy…) veulent une image, pas le PDF que fabrique l'impression du navigateur.
      On envoie donc la photo JPEG, déjà au format du papier, via le partage du système. */
@@ -718,18 +800,63 @@ async function doPrint(file,r,url){
   window.print();
 }
 
-/* ---------- Interface ---------- */
-function chips(el,items,get,set){
-  el.innerHTML='';
-  for(const [v,t] of items){
-    const b=document.createElement('button');
-    b.type='button';b.className='chip';b.textContent=t;b.setAttribute('aria-pressed',String(!!get(v)));
-    b.onclick=()=>{set(v);save();paint()};
-    el.append(b);
-  }
+/* Plusieurs photos d'un coup (galerie), chacune avec son nombre de copies. */
+let extraUrls=[];
+function clearExtra(){
+  document.querySelectorAll('#sheet .extra').forEach(i=>i.remove());
+  extraUrls.forEach(u=>URL.revokeObjectURL(u));extraUrls=[];
+  $('sheetImg').style.display='';
 }
+addEventListener('afterprint',()=>setTimeout(clearExtra,500));
+function rotated(blob){
+  return new Promise(res=>{
+    const u=URL.createObjectURL(blob),i=new Image();
+    i.onload=()=>{
+      const c=document.createElement('canvas');c.width=i.height;c.height=i.width;
+      const x=c.getContext('2d');x.translate(c.width/2,c.height/2);x.rotate(Math.PI/2);x.drawImage(i,-i.width/2,-i.height/2);
+      URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.93));
+    };
+    i.onerror=()=>{res(u)};i.src=u;
+  });
+}
+async function printMany(list){
+  const total=list.reduce((a,p)=>a+p.n,0);
+  if(relay)return sendToPC(list);
+  clearExtra();
+  if(S.printMode!=='page'){
+    /* Le partage reçoit chaque copie comme une photo à part : AirPrint les imprime toutes, une par feuille. */
+    const base=photoName().replace(/\.jpg$/,''),files=[];
+    list.forEach((p,i)=>{for(let k=1;k<=p.n;k++)files.push(new File([p.blob],`${base}-${i+1}-${k}.jpg`,{type:'image/jpeg'}))});
+    if(navigator.share&&navigator.canShare&&navigator.canShare({files})){
+      toast(isIOS?`Touchez « Imprimer » : ${plural(total,'feuille')} vont sortir.`:`Choisissez « Imprimer » ou l’application de l’imprimante (${plural(total,'feuille')}).`);
+      try{await navigator.share({files});return}
+      catch(e){if(e&&e.name==='AbortError')return}
+    }
+    files.forEach(download);
+    toast(`${plural(total,'photo')} enregistrée${total>1?'s':''} dans Téléchargements.`);
+    return;
+  }
+  const [s,l]=PAPERS[S.paper],land=(list[0].r||1)>=1;
+  $('pageStyle').textContent=`@page{size:${land?l:s}mm ${land?s:l}mm;margin:0}`;
+  $('sheetImg').style.display='none';
+  const imgs=[];
+  for(const p of list){
+    let src;
+    if(((p.r||1)>=1)!==land)src=await rotated(p.blob);
+    else{src=URL.createObjectURL(p.blob);extraUrls.push(src)}
+    for(let k=0;k<p.n;k++){const im=new Image();im.className='extra';im.alt='';im.src=src;$('sheet').append(im);imgs.push(im)}
+  }
+  await Promise.all(imgs.map(i=>i.decode?i.decode().catch(()=>{}):null));
+  window.print();
+}
+
+/* ---------- Interface ---------- */
+function today(){const d=new Date(),z=n=>String(n).padStart(2,'0');return z(d.getDate())+'/'+z(d.getMonth()+1)}
 function paint(){
-  chips($('chDate'),[['showDate','Ajouter la date']],v=>S[v],v=>{S[v]=!S[v]});
+  $('tDate').textContent=today();
+  $('tDate').setAttribute('aria-pressed',String(!!S.showDate));
+  $('tTxt').setAttribute('aria-pressed',String(!!(S.caption||'').trim()));
+  $('tDraw').setAttribute('aria-pressed',String(strokes.length>0));
 }
 $('shutter').onclick=shoot;
 
@@ -786,7 +913,11 @@ lensBox.addEventListener('scroll',()=>{
 $('again').onclick=again;
 $('print').onclick=()=>doPrint();
 $('retry').onclick=startCamera;
-$('fxBtn').onclick=()=>$('fx').showModal();
+/* Texte et date : directement dans le mode photo, en haut à droite */
+$('tTxt').onclick=()=>{$('fx').showModal();setTimeout(()=>$('cap').focus(),60)};
+$('capClear').onclick=()=>{$('cap').value='';S.caption='';save();paint();$('cap').focus()};
+$('fx').addEventListener('close',paint);
+$('tDate').onclick=()=>{S.showDate=!S.showDate;save();paint();flashLabel(S.showDate?'Date du jour ajoutée':'Date retirée')};
 $('gear').onclick=()=>$('dlg').showModal();
 $('fs').onclick=()=>{const d=document.documentElement;(d.requestFullscreen||d.webkitRequestFullscreen||(()=>alert('Plein écran indisponible ici. Sur iPad, utilisez « Ajouter à l’écran d’accueil ».'))).call(d)};
 for(const [id,isNum] of [['paper',0],['orient',0],['delay',1]]){
@@ -804,7 +935,70 @@ $('printMode').onchange=e=>{S.printMode=e.target.value;save()};
 $('mirror').checked=S.mirror;
 $('mirror').onchange=e=>{S.mirror=e.target.checked;save()};
 $('cap').value=S.caption;
-$('cap').oninput=e=>{S.caption=e.target.value;save()};
+$('cap').oninput=e=>{S.caption=e.target.value;save();paint()};
+
+/* ---------- Dessiner sur la photo ----------
+   Les traits sont gardés en « pixels de caméra » autour du centre : ils tombent au même endroit
+   sur l'aperçu (plein écran) et sur la photo (format du papier), et restent lisibles même si la photo n'est pas en miroir. */
+const INK=['#ffffff','#16203a','#e4413a','#ff8a2a','#f2c230','#2e9d4f','#3a7bd5','#c04fd8','#ff6fb5'];
+const PEN=[['Fin',.008],['Moyen',.016],['Gros',.032]];
+let strokes=[],pk=0,inkColor=INK[2],penSize=1,curStroke=null;
+function drawInk(x,cw,ch,k){
+  if(!strokes.length||!k)return;
+  x.save();x.lineCap='round';x.lineJoin='round';
+  for(const st of strokes){
+    const p=st.p;if(!p.length)continue;
+    x.strokeStyle=st.c;x.lineWidth=st.w*k;
+    x.shadowColor=st.c==='#ffffff'?'rgba(0,0,0,.35)':'rgba(255,255,255,.25)';x.shadowBlur=st.w*k*.25;
+    x.beginPath();x.moveTo(cw/2+p[0][0]*k,ch/2+p[0][1]*k);
+    if(p.length===1)x.lineTo(cw/2+p[0][0]*k+.01,ch/2+p[0][1]*k);
+    for(let i=1;i<p.length;i++)x.lineTo(cw/2+p[i][0]*k,ch/2+p[i][1]*k);
+    x.stroke();
+  }
+  x.restore();
+}
+function padPoint(e){
+  const r=view.getBoundingClientRect(),cx=(e.clientX-r.left)*view.width/r.width,cy=(e.clientY-r.top)*view.height/r.height;
+  return [(cx-view.width/2)/pk,(cy-view.height/2)/pk];
+}
+const pad=$('pad');
+pad.addEventListener('pointerdown',e=>{
+  if(!pk)return;e.preventDefault();
+  try{pad.setPointerCapture(e.pointerId)}catch(_){}
+  curStroke={c:inkColor,w:PEN[penSize][1]*Math.min(view.width,view.height)/pk,p:[padPoint(e)],id:e.pointerId};
+  strokes.push(curStroke);
+});
+pad.addEventListener('pointermove',e=>{
+  if(!curStroke||e.pointerId!==curStroke.id)return;e.preventDefault();
+  const q=padPoint(e),l=curStroke.p[curStroke.p.length-1];
+  if(Math.hypot(q[0]-l[0],q[1]-l[1])*pk>1.5)curStroke.p.push(q);
+});
+const endStroke=e=>{if(curStroke&&e.pointerId===curStroke.id)curStroke=null};
+pad.addEventListener('pointerup',endStroke);pad.addEventListener('pointercancel',endStroke);
+function drawBar(){
+  const b=$('drawBar');b.innerHTML='';
+  for(const c of INK){
+    const s=document.createElement('button');s.type='button';s.className='sw';s.style.background=c;
+    s.setAttribute('aria-label','Couleur');s.setAttribute('aria-pressed',String(c===inkColor));
+    s.onclick=()=>{inkColor=c;drawBar()};b.append(s);
+  }
+  PEN.forEach(([n,w],i)=>{
+    const s=document.createElement('button');s.type='button';s.className='sz';s.setAttribute('aria-label','Trait '+n.toLowerCase());
+    s.setAttribute('aria-pressed',String(i===penSize));
+    const d=document.createElement('i');d.style.width=d.style.height=(6+i*6)+'px';s.append(d);
+    s.onclick=()=>{penSize=i;drawBar()};b.append(s);
+  });
+  const btn=(t,f,main)=>{const s=document.createElement('button');s.type='button';s.className='pill'+(main?' main':'');s.textContent=t;s.onclick=f;b.append(s)};
+  btn('Annuler le trait',()=>{strokes.pop()});
+  btn('Tout effacer',()=>{strokes=[]});
+  btn('Terminé',()=>drawMode(false),true);
+}
+function drawMode(on){
+  app.classList.toggle('drawing',on);curStroke=null;
+  if(on){drawBar();flashLabel('Dessinez avec le doigt')}
+  paint();
+}
+$('tDraw').onclick=()=>drawMode(true);
 
 /* ---------- Galerie locale : IndexedDB, uniquement sur cet appareil, aucun envoi en ligne ---------- */
 const KEEP=[[1,'1 heure'],[6,'6 heures'],[24,'24 heures'],[72,'3 jours'],[168,'7 jours'],[720,'30 jours'],[0,'Jamais']];
@@ -864,22 +1058,76 @@ function left(t){
   const m=Math.max(1,Math.round((t+S.keep*3600e3-Date.now())/60000));
   if(m<60)return `${m} min`;const h=Math.round(m/60);return h<24?`${h} h`:`${Math.round(h/24)} j`;
 }
-let urls=[],cur=null,curUrl='';
+let urls=[],cur=null,curUrl='',galItems=[],galText='',selMode=false;
+const sel=new Map();
+const plural=(n,w)=>n+' '+w+(n>1?'s':'');
 async function refreshGallery(){
   urls.forEach(u=>URL.revokeObjectURL(u));urls=[];
   const g=$('grid');g.innerHTML='';
   let all=[],ok=true;
-  $('galInfo').textContent='Les photos restent sur cet appareil, sans cloud'+(S.keep?`, et sont supprimées automatiquement après ${keepLabel()}.`:'.');
+  galText='Les photos restent sur cet appareil, sans cloud'+(S.keep?`, et sont supprimées automatiquement après ${keepLabel()}.`:'.');
   try{await purge();all=(await photosAll()).sort((a,b)=>b.t-a.t)}
-  catch(e){ok=false;$('galInfo').textContent='La galerie est indisponible sur ce navigateur (navigation privée ?).'}
-  $('galEmpty').hidden=!ok||all.length>0;$('galClear').hidden=!all.length;
+  catch(e){ok=false;galText='La galerie est indisponible sur ce navigateur (navigation privée ?).'}
+  galItems=all;
+  $('galEmpty').hidden=!ok||all.length>0;$('galClear').hidden=!all.length;$('galSel').hidden=!all.length;
   for(const p of all){
     const u=URL.createObjectURL(p.thumb||p.blob);urls.push(u);
-    const b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Photo prise '+ago(p.t));
+    const c=document.createElement('div');c.className='cell';
+    const b=document.createElement('button');b.type='button';b.className='ph';b.setAttribute('aria-label','Photo prise '+ago(p.t));
     const im=document.createElement('img');im.src=u;im.alt='';
-    b.append(im);b.onclick=()=>openViewer(p);g.append(b);
+    const t=document.createElement('span');t.className='tick';
+    t.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    b.append(im,t);
+    b.onclick=()=>{
+      if(!selMode)return openViewer(p);
+      if(sel.has(p.id))sel.delete(p.id);else sel.set(p.id,1);
+      paintCell(c,p);updSel();
+    };
+    const q=document.createElement('div');q.className='qty';
+    const minus=document.createElement('button'),n=document.createElement('span'),plus=document.createElement('button');
+    minus.type=plus.type='button';minus.textContent='−';plus.textContent='+';
+    minus.setAttribute('aria-label','Une copie de moins');plus.setAttribute('aria-label','Une copie de plus');
+    const step=d=>{const v=Math.max(1,Math.min(20,(sel.get(p.id)||1)+d));sel.set(p.id,v);paintCell(c,p);updSel()};
+    minus.onclick=()=>step(-1);plus.onclick=()=>step(1);
+    q.append(minus,n,plus);c.append(b,q);g.append(c);
+    c._n=n;c._minus=minus;paintCell(c,p);
   }
+  setSelMode(false);
 }
+function paintCell(c,p){
+  const v=sel.get(p.id)||0;c.classList.toggle('on',v>0);
+  c._n.textContent=v>1?'× '+v:'× 1';c._minus.disabled=v<=1;c._minus.style.opacity=v<=1?.35:1;
+}
+function setSelMode(on){
+  selMode=on;sel.clear();
+  $('gal').classList.toggle('selecting',on);
+  $('galSel').textContent=on?'Annuler':'Sélectionner';
+  [...$('grid').children].forEach(c=>c.classList.remove('on'));
+  updSel();
+}
+function updSel(){
+  let copies=0;sel.forEach(v=>copies+=v);const n=sel.size;
+  $('selBar').hidden=!selMode;
+  $('selPrint').disabled=$('selDel').disabled=!n;
+  $('selPrint').textContent=n?`Imprimer (${copies})`:'Imprimer';
+  disarm($('selDel'));
+  $('galInfo').textContent=!selMode?galText:n?`${plural(n,'photo')} · ${plural(copies,'impression')}. Choisissez le nombre de copies avec − et +.`:'Touchez les photos à imprimer ou à supprimer.';
+}
+function disarm(b){clearTimeout(b.t);delete b.dataset.arm;const n=sel.size;b.textContent=n?`Supprimer (${n})`:'Supprimer'}
+$('galSel').onclick=()=>setSelMode(!selMode);
+$('selPrint').onclick=()=>{
+  const list=galItems.filter(p=>sel.has(p.id)).map(p=>({blob:p.blob,r:p.r,n:sel.get(p.id)}));
+  if(!list.length)return;
+  /* Même règle que la visionneuse : sur iPad, fermer la galerie avant de lancer l'impression, dans le même toucher. */
+  $('gal').close();
+  printMany(list);
+};
+$('selDel').onclick=async()=>{
+  const b=$('selDel'),ids=[...sel.keys()];if(!ids.length)return;
+  if(!b.dataset.arm){b.dataset.arm='1';b.textContent='Toucher encore pour supprimer';clearTimeout(b.t);b.t=setTimeout(()=>disarm(b),4000);return}
+  for(const id of ids){try{await photoDel(id)}catch(e){}}
+  refreshGallery();
+};
 function openViewer(p){
   cur=p;if(curUrl)URL.revokeObjectURL(curUrl);
   curUrl=URL.createObjectURL(p.blob);$('vImg').src=curUrl;
@@ -938,6 +1186,7 @@ $('go').onclick=()=>{
 $('back').onclick=()=>{
   if(busy)return;
   started=false;lockR=null;app.dataset.s='live';
+  strokes=[];drawMode(false);
   if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
   const w=$('welcome');w.hidden=false;requestAnimationFrame(()=>w.classList.remove('off'));
 };
@@ -1013,29 +1262,107 @@ $('admOut').onclick=async()=>{setRelay(false);stopStation();try{await fb.Au.sign
 
 /* Côté iPad : envoie la photo à l'ordinateur. */
 function readAsDataURL(blob){return new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(f.result);f.onerror=()=>rej(f.error);f.readAsDataURL(blob)})}
-async function sendToPC(file,r){
-  if(!file)return;
+/* list : [{blob, r, n}] ; une tâche par photo, n = nombre de copies (l'ordinateur l'imprime n fois). */
+async function sendToPC(list){
+  list=list.filter(p=>p.blob);if(!list.length)return;
   if(!signedIn()){setRelay(false);toast('Session Admin terminée : impression depuis la tablette. Retapez le code dans Admin pour imprimer sur l’ordinateur.');return}
   if(sending)return;
+  const total=list.reduce((a,p)=>a+p.n,0);
   sending=true;$('print').disabled=true;toast('Envoi à l’imprimante…');
+  let ok=0;
   try{
     const {D,db:d}=fb;
-    await D.push(D.ref(d,'jobs'),{t:D.serverTimestamp(),r:r||1,paper:S.paper,img:await readAsDataURL(file)});
-    toast('Photo envoyée à l’imprimante ✓');
-  }catch(e){toast('Envoi impossible ('+(e&&e.code||'réseau')+'). Vérifiez Internet, puis réessayez.')}
+    for(const p of list){
+      const img=await readAsDataURL(p.blob),ref=D.push(D.ref(d,'jobs'));
+      const job={key:ref.key,t:Date.now(),n:p.n,st:'wait',thumb:await thumbURL(p.blob)};
+      const w=D.set(ref,{t:D.serverTimestamp(),r:p.r||1,paper:S.paper,n:p.n,st:'wait',img});
+      trackJob(job,ref);
+      try{await w;ok+=p.n}catch(e){job.st='error';job.err=e&&e.code||'réseau';paintJobs();throw e}
+    }
+    toast(total>1?`${plural(total,'impression')} envoyée${total>1?'s':''} à l’ordinateur ✓ (suivi dans Impressions)`:'Photo envoyée à l’ordinateur ✓ (suivi dans Impressions)');
+  }catch(e){toast((ok?`${ok} sur ${total} envoyée${ok>1?'s':''}. `:'')+'Envoi impossible ('+(e&&e.code||'réseau')+'). Vérifiez Internet, puis réessayez.')}
   finally{sending=false;$('print').disabled=false}
 }
+function thumbURL(blob){return makeThumb(URL.createObjectURL(blob)).then(b=>b?readAsDataURL(b):'').catch(()=>'')}
+
+/* ---------- Impressions en cours (côté iPad) ----------
+   États : en attente sur l'ordinateur → impression en cours → envoyée à l'imprimante.
+   Au-delà, la page ne peut pas voir l'imprimante : elle peut encore attendre dans la file de l'ordinateur ou du Wi-Fi. */
+let myJobs=[];
+function trackJob(job,ref){
+  myJobs.unshift(job);if(myJobs.length>40){const old=myJobs.pop();if(old.off)old.off()}
+  let seen=false;
+  job.ref=ref;
+  job.off=fb.D.onValue(fb.D.child(ref,'st'),snap=>{
+    const v=snap.val();
+    if(v){seen=true;if(job.st!=='cancelling')job.st=v;if(v==='printing'&&!job.at0)job.at0=Date.now()}
+    else if(seen){
+      job.st=job.st==='cancelling'?'cancelled':job.st==='cancelled'?'cancelled':'sent';
+      if(job.st==='sent')job.at=Date.now();
+      if(job.off){job.off();job.off=null}
+    }
+    paintJobs();
+  },()=>{});
+  paintJobs();
+}
+const JOB_TXT={wait:'En attente sur l’ordinateur',printing:'Impression en cours sur l’ordinateur',sent:'Envoyée à l’imprimante',cancelling:'Annulation…',cancelled:'Annulée',error:'Envoi impossible'};
+function hm(t){const d=new Date(t),z=n=>String(n).padStart(2,'0');return z(d.getHours())+'h'+z(d.getMinutes())}
+function paintJobs(){
+  const active=myJobs.filter(j=>j.st==='wait'||j.st==='printing'||j.st==='cancelling').length;
+  $('prBadge').textContent=active;$('prBadge').hidden=!active;
+  if(!$('prints').hasAttribute('open'))return;
+  const box=$('jobs');box.innerHTML='';
+  if(!relay&&!myJobs.length){
+    $('prInfo').textContent='Mode tablette seule : l’iPad envoie la photo directement à l’imprimante (AirPrint). Pendant qu’une impression est en cours, « Centre d’impression » apparaît dans le sélecteur d’apps de l’iPad (balayez vers le haut depuis le bas de l’écran) : on peut y voir la file et annuler. Pour suivre les impressions ici, choisissez « Photoboost : imprimer sur l’ordinateur » dans Admin.';
+  }else{
+    $('prInfo').textContent='« Envoyée à l’imprimante » veut dire que l’ordinateur l’a transmise à son imprimante. L’imprimante peut encore mettre un peu de temps à démarrer (file d’attente de l’ordinateur, Wi-Fi). On peut annuler tant que la photo est « en attente ».';
+  }
+  if(relay&&!myJobs.length){const e=document.createElement('p');e.className='note';e.textContent='Aucune impression envoyée depuis l’ouverture du site.';box.append(e)}
+  for(const j of myJobs){
+    const row=document.createElement('div');row.className='job st-'+j.st;
+    const im=document.createElement('img');im.alt='';if(j.thumb)im.src=j.thumb;
+    const tx=document.createElement('div');tx.className='jt';
+    const a=document.createElement('div');a.className='js';a.textContent=JOB_TXT[j.st]||j.st;
+    const b=document.createElement('div');b.className='jd';
+    let d=`${plural(j.n||1,'copie')} · envoyée ${hm(j.t)}`;
+    if(j.st==='sent'&&j.at)d+=` · partie à l’imprimante ${hm(j.at)}`;
+    if(j.st==='wait'&&Date.now()-j.t>45000)d+=' · L’ordinateur est-il allumé, en « poste d’impression » et pas en pause ?';
+    if(j.st==='error')d+=' · '+(j.err||'');
+    b.textContent=d;tx.append(a,b);if(j.thumb)row.append(im);row.append(tx);
+    if(j.st==='wait'){
+      const c=document.createElement('button');c.type='button';c.textContent='Annuler';c.onclick=()=>cancelJob(j);row.append(c);
+    }
+    box.append(row);
+  }
+  $('prCancelAll').hidden=myJobs.filter(j=>j.st==='wait').length<2;
+}
+/* Annulation sûre : on ne supprime que si l'ordinateur n'a pas déjà pris la photo. */
+async function cancelJob(j){
+  if(j.st!=='wait')return;
+  j.st='cancelling';paintJobs();
+  try{
+    const res=await fb.D.runTransaction(j.ref,cur=>{if(cur&&cur.st&&cur.st!=='wait')return;return null},{applyLocally:false});
+    if(!res.committed){j.st='printing';toast('Trop tard : l’ordinateur l’imprime déjà.')}
+    else j.st='cancelled';
+  }catch(e){j.st='wait';toast('Annulation impossible ('+(e&&e.code||'réseau')+').')}
+  paintJobs();
+}
+$('prBtn').onclick=()=>{$('prints').showModal();paintJobs()};
+$('prCancelAll').onclick=()=>{myJobs.filter(j=>j.st==='wait').forEach(cancelJob)};
+setInterval(()=>{if($('prints').hasAttribute('open'))paintJobs()},5000);
 
 /* Côté ordinateur : poste d'impression. Lancer Chrome avec --kiosk-printing pour imprimer sans fenêtre. */
 let stOn=false,stPaused=false,stBusy=false,stQueue=[],stCount=0,stOffs=[];
 function stStatus(t,on){$('stText').textContent=t;$('stDot').classList.toggle('on',!!on)}
-let stLive=false;
+let stLive=false,stWait=false,stLastPrint=0;
+$('stDelay').value=String(S.stDelay);
+$('stDelay').onchange=e=>{S.stDelay=+e.target.value;save()};
 function stRefresh(){
   if(!stOn)return;
   const wait=stQueue.length?` · ${stQueue.length} en attente`:'';
   if(!stLive)stStatus('Hors ligne, reconnexion…',false);
   else if(stPaused)stStatus('En pause'+wait,false);
-  else stStatus(`Prêt · ${stCount} photo${stCount>1?'s':''} imprimée${stCount>1?'s':''}`+wait,true);
+  else stStatus((stWait?`Pause de ${S.stDelay} s entre deux photos`:`Prêt · ${stCount} photo${stCount>1?'s':''} imprimée${stCount>1?'s':''}`)+wait,true);
 }
 function startStation(){
   if(!signedIn())return;
@@ -1045,7 +1372,9 @@ function startStation(){
   $('welcome').hidden=true;$('station').hidden=false;
   const {D,db:d}=fb;
   stOffs.push(D.onValue(D.ref(d,'.info/connected'),s=>{stLive=!!s.val();stRefresh()}));
-  stOffs.push(D.onChildAdded(D.query(D.ref(d,'jobs'),D.orderByKey()),snap=>{stQueue.push(snap);stRefresh();stPump()},e=>stStatus('Accès refusé par Firebase : vérifiez les règles de la base ('+(e&&e.code||'')+').',false)));
+  stOffs.push(D.onChildAdded(D.query(D.ref(d,'jobs'),D.orderByKey()),snap=>{stQueue.push(snap.ref);stRefresh();stPump()},e=>stStatus('Accès refusé par Firebase : vérifiez les règles de la base ('+(e&&e.code||'')+').',false)));
+  /* Photo annulée depuis l'iPad : on la retire de la file. */
+  stOffs.push(D.onChildRemoved(D.ref(d,'jobs'),snap=>{stQueue=stQueue.filter(r=>r.key!==snap.key);stRefresh()}));
   keepAwake();stRefresh();
 }
 function stopStation(){
@@ -1057,21 +1386,32 @@ function stopStation(){
 async function stPump(){
   if(!stOn||stBusy||stPaused||!stQueue.length)return;
   stBusy=true;
-  const snap=stQueue.shift(),j=snap.val()||{};
+  /* Temps de repos entre deux feuilles, réglable sur l'ordinateur : laisse l'imprimante démarrer avant la suivante. */
+  const w=stLastPrint+S.stDelay*1000-Date.now();
+  if(w>0){stWait=true;stRefresh();await sleep(w);stWait=false}
+  if(!stOn||stPaused||!stQueue.length){stBusy=false;stRefresh();return}
+  const ref=stQueue.shift();
   try{
-    if(typeof j.img==='string'&&j.img.startsWith('data:image/')){
+    /* On « prend » la photo : passée en « impression », l'iPad ne peut plus l'annuler. Si elle a été annulée entre-temps, elle n'existe plus. */
+    const res=await fb.D.runTransaction(ref,cur=>cur===null?null:Object.assign({},cur,{st:'printing'}),{applyLocally:false});
+    const j=res.committed&&res.snapshot.exists()?res.snapshot.val():null;
+    if(j&&typeof j.img==='string'&&j.img.startsWith('data:image/')){
+      clearExtra();
       const im=$('sheetImg');im.src=j.img;try{await im.decode()}catch(e){}
       const [ps,pl]=PAPERS[j.paper]||PAPERS['10x15'],land=(+j.r||1)>=1;
       $('pageStyle').textContent=`@page{size:${land?pl:ps}mm ${land?ps:pl}mm;margin:0}`;
       $('stLast').src=j.img;$('stLast').hidden=false;
-      await sleep(400);
-      window.print();
-      stCount++;
+      const n=Math.max(1,Math.min(20,+j.n||1));
+      for(let k=1;k<=n;k++){
+        if(k>1){stStatus(`Copie ${k} sur ${n} dans ${S.stDelay} s…`,true);await sleep(S.stDelay*1000)}
+        await sleep(400);
+        window.print();
+        stCount++;
+      }
+      stLastPrint=Date.now();
     }
-    await fb.D.remove(snap.ref);
+    if(j)await fb.D.remove(ref);
   }catch(e){stStatus('Erreur pendant l’impression : '+(e&&e.code||e&&e.message||e),false);await sleep(3000)}
-  /* Petit temps de repos entre deux feuilles. */
-  await sleep(2500);
   stBusy=false;stRefresh();stPump();
 }
 $('stPause').onclick=()=>{stPaused=!stPaused;$('stPause').textContent=stPaused?'Reprendre':'Pause';stRefresh();stPump()};
