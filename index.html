@@ -374,6 +374,7 @@ input[type=email],input[type=password]{min-height:48px;padding:0 .8rem;border-ra
         <option value="0">Jamais</option>
       </select>
     </label>
+    <button type="button" class="pill" id="saverTest">Voir l’écran de veille</button>
     <label>Suppression automatique des photos
       <select id="keep"></select>
     </label>
@@ -1498,7 +1499,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&stOn)keep
   let last=Date.now(),on=false,raf=0,cars=[],flakes=[],t0=0,prev=0;
   $('saverMin').value=String(S.saverMin);
   $('saverMin').onchange=e=>{S.saverMin=+e.target.value;save();last=Date.now()};
-  const poke=()=>{last=Date.now()};
+  /* Chaque toucher garde aussi l'écran allumé (sur les appareils qui le permettent), sinon la tablette se verrouille avant l'écran de veille. */
+  const poke=()=>{last=Date.now();if(!wake)keepAwake()};
   ['pointerdown','touchstart','keydown','wheel'].forEach(ev=>addEventListener(ev,poke,{capture:true,passive:true}));
   /* Le train de l'accueil, recopié : locomotive en tête, puis les wagons. */
   const src=[...document.querySelectorAll('#welcome .car')];
@@ -1545,6 +1547,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&stOn)keep
     if(Date.now()-last>=S.saverMin*60000)show();
   },5000);
   window.showSaver=show;
+  $('saverTest').onclick=()=>{$('dlg').close();setTimeout(show,200)};
 })();
 
 // ---------- Neige sur l'accueil (s'arrête quand l'accueil est caché) ----------
