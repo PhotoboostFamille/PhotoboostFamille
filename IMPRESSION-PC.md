@@ -89,6 +89,10 @@ Pour l'étape 2, utilise la même commande sans `--kiosk-printing`. Tu peux ajou
 
 **Admin** → code → **Photoboost : imprimer sur l'ordinateur**. Quand on touche **Imprimer**, le message « Photo envoyée à l'imprimante ✓ » s'affiche et l'ordinateur imprime quelques secondes après. Les photos sont imprimées dans l'ordre, une par une, puis effacées de Firebase.
 
+- **Impressions** (icône dans le menu de l'iPad) : la liste des photos envoyées depuis l'iPad, avec leur état : « En attente sur l'ordinateur » (on peut encore l'**Annuler**), « Impression en cours », puis « Envoyée à l'imprimante ». Après ça, le site ne voit plus l'imprimante : si elle tarde, la photo attend dans la file d'impression de l'ordinateur (ou le Wi-Fi). Pour l'annuler à ce stade, il faut passer par la file d'impression de l'ordinateur.
+- **Attente entre deux impressions** : réglable uniquement sur l'ordinateur, sur l'écran « Poste d'impression » (10 secondes par défaut). Elle laisse l'imprimante démarrer avant la feuille suivante, et pendant ce temps les photos suivantes restent annulables depuis l'iPad.
+- Depuis la **Galerie**, **Sélectionner** permet d'envoyer plusieurs photos d'un coup, avec un nombre de copies par photo.
+
 ## En cas de souci
 
 - « Firebase n'est pas encore configuré » : l'étape 2 n'est pas faite.
