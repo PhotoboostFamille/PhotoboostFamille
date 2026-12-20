@@ -88,7 +88,13 @@ dialog.big form{display:flex;flex-direction:column;flex:1;min-height:0}
 #lenses button{flex:none;width:var(--b);height:var(--b);border-radius:50%;border:0;padding:0;background:rgba(255,255,255,.22);font-size:calc(var(--b)*.55);line-height:1;scroll-snap-align:center;cursor:pointer;transition:transform .2s;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 #lenses button.sel{background:rgba(255,255,255,.4);transform:scale(1.05)}
 #ring{position:absolute;left:50%;bottom:2.5vmin;z-index:4;width:calc(max(60px,10vmin) + 3.2vmin + 14px);height:calc(max(60px,10vmin) + 3.2vmin + 14px);margin-left:calc((max(60px,10vmin) + 3.2vmin + 14px)/-2);border-radius:50%;border:max(5px,.9vmin) solid #fff;box-shadow:0 0 2vmin rgba(0,0,0,.35);pointer-events:none}
-[data-s=review] .arrow,[data-s=review] #lenses,[data-s=review] #ring,[data-s=count] .arrow,[data-s=count] #lenses,[data-s=count] #ring,#shutter{display:none!important}
+[data-s=review] #lenses,[data-s=review] #ring,[data-s=review] #galCam,[data-s=count] #lenses,[data-s=count] #ring,[data-s=count] #galCam,#shutter{display:none!important}
+/* « Sans effet » : le rond du milieu reste vide ; la galerie est à gauche du rond, les effets visage à droite */
+#lenses button.none{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
+#galCam{--b:max(60px,10vmin);--g:calc(var(--b)*.78);position:absolute;z-index:3;left:calc(50% - (var(--b) + 3.2vmin + 14px)/2 - 3vmin - var(--g));bottom:calc(2.5vmin + 1.6vmin + (var(--b) - var(--g))/2);width:var(--g);height:var(--g);border:0;padding:0;background:none;color:#fff;cursor:pointer;filter:drop-shadow(0 .3vmin 1vmin rgba(0,0,0,.55));will-change:transform,opacity}
+#galCam svg{width:100%;height:100%}
+#view{touch-action:none}
+#galCam:active{scale:.92}
 #welcome{position:fixed;inset:0;z-index:50;background:radial-gradient(circle at 50% 45%,#2a3c60 0,var(--bg) 60%,var(--deep) 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4vmin;padding:6vmin;text-align:center;transition:opacity .4s ease}
 #welcome.off{opacity:0;pointer-events:none}
 #welcome[hidden]{display:none}
@@ -113,6 +119,7 @@ body{background:#000}
 #back svg{width:50%;height:50%}
 [data-s=count] #back{display:none}
 #lenses,#ring{bottom:max(3vmin,env(safe-area-inset-bottom))}
+#galCam{bottom:calc(max(3vmin,env(safe-area-inset-bottom)) + 1.6vmin + (var(--b) - var(--g))/2)}
 #label{top:max(3vmin,env(safe-area-inset-top))}
 .menu{display:flex;flex-wrap:wrap;justify-content:center;gap:2.5vmin;margin-top:1vmin}
 .menu button{display:flex;align-items:center;gap:.6em;min-height:max(52px,7.5vmin);padding:0 1.4em;border-radius:99px;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);font-weight:700;font-size:max(17px,2.6vmin);cursor:pointer}
@@ -162,7 +169,7 @@ input[type=email],input[type=password]{min-height:48px;padding:0 .8rem;border-ra
 #drawBar{position:absolute;z-index:7;left:50%;bottom:max(3vmin,env(safe-area-inset-bottom));-webkit-transform:translateX(-50%);transform:translateX(-50%);display:none;flex-wrap:wrap;align-items:center;justify-content:center;gap:1.6vmin;padding:1.4vmin 2.4vmin;border-radius:5vmin;background:rgba(10,16,32,.65);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);width:max-content;max-width:94vw}
 #app.drawing #pad{display:block}
 #app.drawing #drawBar{display:flex}
-#app.drawing .arrow,#app.drawing #lenses,#app.drawing #ring,#app.drawing #tools,#app.drawing #back,#app.drawing #bar{display:none!important}
+#app.drawing #galCam,#app.drawing #lenses,#app.drawing #ring,#app.drawing #tools,#app.drawing #back,#app.drawing #bar{display:none!important}
 .sw{width:max(40px,6vmin);height:max(40px,6vmin);border-radius:50%;border:3px solid rgba(255,255,255,.45);padding:0;cursor:pointer}
 .sw[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.45)}
 .sz{width:max(40px,6vmin);height:max(40px,6vmin);border-radius:50%;border:2px solid rgba(255,255,255,.35);background:transparent;display:grid;place-items:center;padding:0;cursor:pointer}
@@ -254,8 +261,6 @@ input[type=email],input[type=password]{min-height:48px;padding:0 .8rem;border-ra
       <canvas id="view"></canvas>
       <img id="shot" alt="Photo prise">
       <button id="back" type="button" aria-label="Retour au menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 5l-7 7 7 7"/></svg></button>
-      <button class="arrow" id="prevF" type="button" aria-label="Cadre précédent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
-      <button class="arrow" id="nextF" type="button" aria-label="Cadre suivant"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
       <div id="tools">
         <button type="button" id="tTxt" aria-label="Ajouter un texte sur la photo" aria-pressed="false">T</button>
         <button type="button" id="tDate" aria-label="Ajouter la date du jour" aria-pressed="false"></button>
@@ -266,6 +271,7 @@ input[type=email],input[type=password]{min-height:48px;padding:0 .8rem;border-ra
       <div id="label" aria-live="polite"></div>
       <div id="lenses" aria-label="Effets : faites glisser, puis touchez le rond pour prendre la photo"></div>
       <div id="ring"></div>
+      <button type="button" id="galCam" aria-label="Ouvrir la galerie"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 8.5 6.2 9.6a2.5 2.5 0 0 0-1.4 3.2l4.6 12.3a2.5 2.5 0 0 0 3.2 1.4l1.8-.7"/><rect x="11" y="4" width="16" height="22" rx="3.5" transform="rotate(8 19 15)"/><circle cx="19.5" cy="11.5" r="2.2"/><path d="M13.6 21.5c2.6-3.6 6-4.6 10.8-2.6"/></svg></button>
       <div id="num" aria-live="assertive"></div>
       <div id="msg" hidden><p id="msgText"></p><button class="pill main" id="retry">Réessayer</button></div>
     </div>
@@ -629,8 +635,8 @@ function dress(x,f,P){
 
 /* ---------- Dessin des cadres ---------- */
 function diamond(x,px,py,s){x.beginPath();x.moveTo(px,py-s);x.lineTo(px+s,py);x.lineTo(px,py+s);x.lineTo(px-s,py);x.closePath();x.fill()}
-function drawFrame(x,cw,ch){
-  const u=Math.min(cw,ch)/100,f=S.frame,cap=(S.caption||'').trim();let capY=ch-14*u;
+function drawFrame(x,cw,ch,f=S.frame){
+  const u=Math.min(cw,ch)/100,cap=(S.caption||'').trim();let capY=ch-14*u;
   x.save();
   if(f==='polaroid'){
     x.fillStyle='#f7f5f0';
@@ -750,7 +756,7 @@ function render(x,cw,ch,mirror,fc){
   x.drawImage(video,sx,sy,sw,sh,0,0,cw,ch);x.restore();
   const P=l=>{const px=((l.x*vw-sx)/sw)*cw;return{x:mirror?cw-px:px,y:((l.y*vh-sy)/sh)*ch}};
   for(const f of fc)if(f&&f.length>454)dress(x,f,P);
-  drawFrame(x,cw,ch);
+  if(x===vctx&&swipe.on)drawSwipe(x,cw,ch);else drawFrame(x,cw,ch);
   const k=cw/sw;drawInk(x,cw,ch,k);
   return k;
 }
@@ -921,8 +927,58 @@ function stepFrame(d){
   const i=FRAMES.findIndex(f=>f[0]===S.frame),n=FRAMES[(i+d+FRAMES.length)%FRAMES.length];
   S.frame=n[0];save();paint();flashLabel('Cadre : '+n[1]);
 }
-$('prevF').onclick=()=>stepFrame(-1);
-$('nextF').onclick=()=>stepFrame(1);
+
+/* ---------- Cadres : on fait glisser le doigt sur l'image, le cadre suivant arrive par le côté ---------- */
+const swipe={on:false,id:null,x0:0,y0:0,t0:0,dx:0,dir:0,anim:0};
+function nextFrameName(d){const i=FRAMES.findIndex(f=>f[0]===S.frame);return FRAMES[(i+d+FRAMES.length)%FRAMES.length][0]}
+function drawSwipe(x,cw,ch){
+  /* dir 1 : le cadre suivant entre par la droite ; dir -1 : le précédent entre par la gauche. */
+  const k=cw/(view.clientWidth||cw),edge=swipe.dir>0?cw+swipe.dx*k:swipe.dx*k;
+  const b=Math.max(0,Math.min(cw,edge)),other=nextFrameName(swipe.dir);
+  const left=swipe.dir>0?S.frame:other,right=swipe.dir>0?other:S.frame;
+  x.save();x.beginPath();x.rect(0,0,b,ch);x.clip();drawFrame(x,cw,ch,left);x.restore();
+  x.save();x.beginPath();x.rect(b,0,cw-b,ch);x.clip();drawFrame(x,cw,ch,right);x.restore();
+  x.save();x.fillStyle='rgba(255,255,255,.85)';x.fillRect(b-1.5*k,0,3*k,ch);x.restore();
+}
+function swipeTo(target,done){
+  cancelAnimationFrame(swipe.anim);
+  const from=swipe.dx,t0=performance.now(),dur=220;
+  const step=now=>{
+    const p=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-p,3);
+    swipe.dx=from+(target-from)*e;
+    if(p<1)swipe.anim=requestAnimationFrame(step);else done();
+  };
+  swipe.anim=requestAnimationFrame(step);
+}
+function swipeable(e){
+  return app.dataset.s==='live'&&!app.classList.contains('drawing')&&!busy&&
+    !e.target.closest('button,#lenses,#tools,#pad,#drawBar,#msg,input');
+}
+photo.addEventListener('pointerdown',e=>{
+  if(swipe.id!==null||!swipeable(e))return;
+  cancelAnimationFrame(swipe.anim);
+  swipe.id=e.pointerId;swipe.x0=e.clientX;swipe.y0=e.clientY;swipe.t0=performance.now();swipe.dx=0;swipe.dir=0;swipe.on=false;
+});
+photo.addEventListener('pointermove',e=>{
+  if(e.pointerId!==swipe.id)return;
+  const dx=e.clientX-swipe.x0,dy=e.clientY-swipe.y0;
+  if(!swipe.on){
+    if(Math.abs(dx)<12||Math.abs(dx)<Math.abs(dy))return;
+    swipe.on=true;try{photo.setPointerCapture(e.pointerId)}catch(_){}
+  }
+  swipe.dir=dx<0?1:-1;swipe.dx=dx;
+});
+function endSwipe(e,cancel){
+  if(e.pointerId!==swipe.id)return;
+  swipe.id=null;if(!swipe.on)return;
+  const w=view.clientWidth||innerWidth,v=swipe.dx/Math.max(1,performance.now()-swipe.t0);
+  const go=!cancel&&(Math.abs(swipe.dx)>w*.25||Math.abs(v)>.5);
+  if(go)swipeTo(swipe.dir>0?-w:w,()=>{swipe.on=false;stepFrame(swipe.dir)});
+  else swipeTo(0,()=>{swipe.on=false});
+}
+photo.addEventListener('pointerup',e=>endSwipe(e,false));
+photo.addEventListener('pointercancel',e=>endSwipe(e,true));
+$('galCam').onclick=()=>{$('gal').showModal();refreshGallery()};
 
 /* ---------- Effets façon Snap : on fait glisser, le rond du milieu prend la photo ---------- */
 const LENSES=[
@@ -947,11 +1003,13 @@ function applyLens(i,announce){
 }
 function centerLens(i,smooth){const b=lensBox.children[i];lensBox.scrollTo({left:b.offsetLeft-(lensBox.clientWidth-b.offsetWidth)/2,behavior:smooth?'smooth':'auto'})}
 LENSES.forEach(([emo,name],i)=>{
-  const b=document.createElement('button');b.type='button';b.textContent=emo;b.setAttribute('aria-label',name);
+  const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',name);
+  if(i===0)b.className='none';else b.textContent=emo;
   b.onclick=()=>{if(i===lens)shoot();else{centerLens(i,true);applyLens(i,true)}};
   lensBox.append(b);
 });
 lensBox.addEventListener('scroll',()=>{
+  const g=$('galCam'),sl=lensBox.scrollLeft;g.style.transform='translateX('+(-sl)+'px)';g.style.opacity=String(Math.max(0,1-sl/120));g.style.pointerEvents=sl>60?'none':'';
   clearTimeout(lensBox.t);
   lensBox.t=setTimeout(()=>{
     const mid=lensBox.scrollLeft+lensBox.clientWidth/2;let best=0,bd=1e9;
