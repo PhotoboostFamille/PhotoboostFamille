@@ -827,9 +827,9 @@ function toFile(url){
   for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);
   return new File([a],'photobooth.jpg',{type:'image/jpeg'});
 }
-function toast(t){
+function toast(t,ms){
   const e=$('toast');e.textContent=t;e.hidden=false;
-  clearTimeout(toast.t);toast.t=setTimeout(()=>{e.hidden=true},6000);
+  clearTimeout(toast.t);toast.t=setTimeout(()=>{e.hidden=true},ms||6000);
 }
 function photoName(){const d=new Date(),z=n=>String(n).padStart(2,'0');return `photobooth-${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.jpg`}
 function download(file){
@@ -1339,7 +1339,7 @@ const FIREBASE_CONFIG={
   appId:"1:644485883174:web:955d2c582651b8e6090de7"
 };
 const FB_SDK='https://www.gstatic.com/firebasejs/13.5.1/';
-let fb=null,relay=false,sending=false;
+let fb=null,relay=false,sending=0;
 async function fbInit(){
   if(fb)return fb;
   if(!FIREBASE_CONFIG)throw {code:'noconfig'};
@@ -1398,9 +1398,10 @@ function readAsDataURL(blob){return new Promise((res,rej)=>{const f=new FileRead
 async function sendToPC(list){
   list=list.filter(p=>p.blob);if(!list.length)return;
   if(!signedIn()){setRelay(false);toast('Session Admin terminée : impression depuis la tablette. Retapez le code dans Admin pour imprimer sur l’ordinateur.');return}
-  if(sending)return;
   const total=list.reduce((a,p)=>a+p.n,0);
-  sending=true;$('print').disabled=true;toast('Envoi à l’imprimante…');
+  /* L'envoi continue en arrière-plan : on revient tout de suite à la caméra pour la photo suivante. */
+  sending++;
+  if(app.dataset.s==='review')$('again').click();
   let ok=0;
   try{
     const {D,db:d}=fb;
@@ -1411,9 +1412,9 @@ async function sendToPC(list){
       trackJob(job,ref);
       try{await w;ok+=p.n}catch(e){job.st='error';job.err=e&&e.code||'réseau';paintJobs();throw e}
     }
-    toast(total>1?`${plural(total,'impression')} envoyée${total>1?'s':''} à l’ordinateur ✓ (suivi dans Impressions)`:'Photo envoyée à l’ordinateur ✓ (suivi dans Impressions)');
+    toast(total>1?`${plural(total,'impression')} envoyée${total>1?'s':''} ✓`:'Photo envoyée ✓',2000);
   }catch(e){toast((ok?`${ok} sur ${total} envoyée${ok>1?'s':''}. `:'')+'Envoi impossible ('+(e&&e.code||'réseau')+'). Vérifiez Internet, puis réessayez.')}
-  finally{sending=false;$('print').disabled=false}
+  finally{sending--}
 }
 function thumbURL(blob){const u=URL.createObjectURL(blob);return makeThumb(u).then(d=>{URL.revokeObjectURL(u);return d||''}).catch(()=>'')}
 
