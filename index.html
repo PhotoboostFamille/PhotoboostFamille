@@ -265,6 +265,7 @@ input[type=email],input[type=password]{min-height:48px;padding:0 .8rem;border-ra
         <button type="button" id="tTxt" aria-label="Ajouter un texte sur la photo" aria-pressed="false">T</button>
         <button type="button" id="tDate" aria-label="Ajouter la date du jour" aria-pressed="false"></button>
         <button type="button" id="tDraw" aria-label="Dessiner sur la photo" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg></button>
+        <button type="button" id="tTwo" aria-label="Une ou deux photos par feuille"></button>
       </div>
       <div id="pad"></div>
       <div id="drawBar"></div>
@@ -1065,9 +1066,22 @@ for(const [id,isNum] of [['paper',0],['orient',0],['delay',1]]){
   const el=$(id);el.value=S[id];
   el.onchange=()=>{S[id]=isNum?+el.value:el.value;save();fit();layoutRow()};
 }
-function layoutRow(){$('layoutRow').hidden=S.paper!=='10x15'}
+function layoutRow(){$('layoutRow').hidden=S.paper!=='10x15';paintTwo()}
+/* Bouton 1 / 2 photos sous texte, date et dessin (seulement en 10×15, comme le réglage) */
+const TWO_ICON={one:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/></svg>',
+  two:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="5" y="2.5" width="14" height="8.5" rx="1.5"/><rect x="5" y="13" width="14" height="8.5" rx="1.5"/></svg>'};
+function paintTwo(){
+  const b=$('tTwo'),t=S.layout==='two';
+  b.style.display=S.paper==='10x15'?'':'none';
+  b.innerHTML=TWO_ICON[t?'two':'one'];
+  b.setAttribute('aria-label',t?'Deux photos par feuille (toucher pour une seule)':'Une photo par feuille (toucher pour deux)');
+}
+$('tTwo').onclick=()=>{
+  S.layout=S.layout==='two'?'one':'two';$('layout').value=S.layout;save();fit();paintTwo();
+  flashLabel(S.layout==='two'?'Deux photos par feuille':'Une photo par feuille');
+};
 $('layout').value=S.layout;
-$('layout').onchange=e=>{S.layout=e.target.value;save();fit()};
+$('layout').onchange=e=>{S.layout=e.target.value;save();fit();paintTwo()};
 layoutRow();
 $('facing').value=S.facing;
 $('facing').onchange=e=>{S.facing=e.target.value;save();startCamera()};
