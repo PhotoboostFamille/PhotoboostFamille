@@ -518,15 +518,32 @@ function showError(e){
     'Impossible de démarrer la caméra. Fermez les autres applications qui l’utilisent, puis touchez Réessayer.';
   $('msg').hidden=false;
 }
-async function startCamera(){
-  if(stream)stream.getTracks().forEach(t=>t.stop());
+/* Un seul démarrage à la fois : deux demandes de caméra en même temps (ex. fermeture d'une fenêtre
+   pendant l'ouverture de la caméra) laissaient sur iPad une image figée, et la photo ne se prenait plus. */
+let camStarting=null;
+function startCamera(){
+  if(!camStarting)camStarting=startCameraNow().finally(()=>{camStarting=null});
+  return camStarting;
+}
+async function startCameraNow(){
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
   try{
     if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw{name:'NoAPI'};
-    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:S.facing},width:{ideal:1920},height:{ideal:1080}},audio:false});
-    video.srcObject=stream;await video.play();
+    const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:S.facing},width:{ideal:1920},height:{ideal:1080}},audio:false});
+    if(!started&&!busy){st.getTracks().forEach(t=>t.stop());return}
+    stream=st;video.srcObject=stream;await video.play();
     previewMirror=((stream.getVideoTracks()[0].getSettings().facingMode)||S.facing)==='user';
     $('msg').hidden=true;keepAwake();
   }catch(e){showError(e)}
+}
+/* Avant la photo : si la caméra s'est arrêtée (impression, partage, mise en veille), on la relance au lieu de ne rien faire. */
+async function cameraReady(){
+  const ok=()=>{const tr=stream&&stream.getVideoTracks()[0];return tr&&tr.readyState==='live'&&video.videoWidth>0};
+  if(ok())return true;
+  toast('La caméra redémarre…',2500);
+  await startCamera();
+  for(let i=0;i<30&&!ok();i++)await sleep(100);
+  return ok();
 }
 async function keepAwake(){try{if('wakeLock' in navigator&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>wake=null)}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&started){keepAwake();if(!stream||!stream.active)startCamera()}});
@@ -801,8 +818,19 @@ async function countdown(){
 }
 function flash(){const f=$('flash');f.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>f.classList.remove('on')))}
 async function shoot(){
-  if(busy||!stream||!video.videoWidth)return;
-  busy=true;lockR=ratio();app.dataset.s='count';
+  if(busy)return;
+  busy=true;
+  try{
+    if(!(await cameraReady())){app.dataset.s='live';return}
+    await shootNow();
+  }catch(e){
+    /* Si quelque chose échoue (mémoire d'un vieil iPad…), on ne reste pas bloqué sur le compte à rebours. */
+    num.textContent='';lockR=null;app.dataset.s='live';fit();
+    toast('La photo n’a pas pu être prise. Réessayez.');
+  }finally{busy=false}
+}
+async function shootNow(){
+  lockR=ratio();app.dataset.s='count';
   if(two()){
     await countdown();flash();const a=smallShot();
     await sleep(600);pop('Encore une !');await sleep(1400);
@@ -817,7 +845,7 @@ async function shoot(){
   shot.src=dataUrl;$('sheetImg').src=dataUrl;
   try{shareFile=toFile(dataUrl)}catch(e){shareFile=null}
   if(S.autosave&&shareFile)savePhoto(shareFile,dataUrl,lockR);
-  app.dataset.s='review';busy=false;
+  app.dataset.s='review';
 }
 function again(){lockR=null;app.dataset.s='live';fit()}
 const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
