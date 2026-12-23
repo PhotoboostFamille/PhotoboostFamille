@@ -149,7 +149,12 @@ input[type=email],input[type=password]{min-height:48px;padding:0 .8rem;border-ra
 #station h1{font-size:max(28px,5vmin)}
 #stState{font-size:max(18px,3vmin);font-weight:700}
 #stInfo{font-size:max(16px,2.4vmin);opacity:.85;line-height:1.4;max-width:46em}
-#stLast{max-width:min(70vw,560px);max-height:48vh;border-radius:10px;background:#fff;padding:8px;box-shadow:0 2vmin 6vmin rgba(0,0,0,.5)}
+#stPics{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:3vmin}
+#stVideo{max-width:min(80vw,480px);max-height:36vh;border-radius:10px;background:#000}
+#stVideo[hidden]{display:none}
+#stCamText{font-size:max(16px,2.4vmin);font-weight:700}
+#stCamText[hidden]{display:none}
+#stLast{max-width:min(70vw,560px);max-height:36vh;border-radius:10px;background:#fff;padding:8px;box-shadow:0 2vmin 6vmin rgba(0,0,0,.5)}
 #stLast[hidden]{display:none}
 .dot{display:inline-block;width:.7em;height:.7em;border-radius:50%;background:#e4413a;margin-right:.4em}
 .dot.on{background:#3ad06a}
@@ -212,8 +217,10 @@ input[type=email],input[type=password]{min-height:48px;padding:0 .8rem;border-ra
 .st-wait .js{color:#ffd27a}.st-printing .js{color:#8fd0ff}.st-sent .js{color:#7ee39a}.st-cancelled .js,.st-error .js{color:#ffb4ae}
 #prBadge{min-width:1.6em;height:1.6em;padding:0 .4em;border-radius:99px;background:var(--red);color:#fff;font-size:.8em;display:inline-grid;place-items:center}
 #prBadge[hidden]{display:none}
-#stDelayRow{display:flex;align-items:center;gap:.8rem;font-size:max(16px,2.2vmin)}
-#stDelayRow select{min-height:44px}
+#station{overflow:auto}
+#stDelayRow,#stCamRow{margin:0;display:flex;align-items:center;gap:.8rem;font-size:max(16px,2.2vmin)}
+#stDelayRow select,#stCamRow select{min-height:44px;max-width:60vw}
+.admT{font-weight:700;margin:1.1rem 0 .2rem}
 /* ---------- Écran de veille : petit train autour du sapin ---------- */
 #saver{position:fixed;left:0;top:0;right:0;bottom:0;z-index:300;background:radial-gradient(ellipse at 50% 35%,#1f3157 0,#0f1a33 55%,#060b18 100%);overflow:hidden;cursor:pointer;opacity:0;transition:opacity 1s ease}
 #saver[hidden]{display:none}
@@ -413,7 +420,7 @@ input[type=email],input[type=password]{min-height:48px;padding:0 .8rem;border-ra
 <dialog id="admin">
   <form id="admLogin">
     <h2>Admin</h2>
-    <p class="note">Entrez votre code pour choisir l’impression par l’ordinateur.</p>
+    <p class="note">Entrez votre code pour utiliser l’imprimante ou la caméra de l’ordinateur.</p>
     <label id="admEmailRow">E-mail du compte
       <input type="email" id="admEmail" autocomplete="off" autocapitalize="off" spellcheck="false">
     </label>
@@ -427,20 +434,31 @@ input[type=email],input[type=password]{min-height:48px;padding:0 .8rem;border-ra
   </form>
   <div id="admMenu" hidden>
     <h2>Admin</h2>
-    <p class="note">Que doit faire cet appareil ?</p>
+    <p class="admT">Sur l’iPad</p>
     <button class="pill main" type="button" id="modeRelay">Photoboost : imprimer sur l’ordinateur</button>
-    <button class="pill" type="button" id="modeStation">PC : poste d’impression</button>
+    <button class="pill" type="button" id="modeCam">Photoboost : caméra de l’ordinateur</button>
+    <button class="pill" type="button" id="modeBoth">Photoboost : caméra et impression de l’ordinateur</button>
     <button class="pill" type="button" id="modeTablet">Tablette seule (AirPrint)</button>
+    <p class="admT">Sur l’ordinateur</p>
+    <button class="pill main" type="button" id="modeStation">PC : poste d’impression et caméra</button>
+    <p class="admT">Session</p>
     <button class="pill" type="button" id="admOut">Se déconnecter</button>
     <button class="pill" type="button" id="admClose">Fermer</button>
   </div>
 </dialog>
 
 <div id="station" hidden>
-  <h1>Poste d’impression</h1>
+  <h1>Poste d’impression et caméra</h1>
   <p id="stState"><span class="dot" id="stDot"></span><span id="stText">Connexion…</span></p>
-  <img id="stLast" alt="Dernière photo imprimée" hidden>
+  <p id="stCamText" role="status" hidden></p>
+  <div id="stPics">
+    <video id="stVideo" autoplay playsinline muted hidden></video>
+    <img id="stLast" alt="Dernière photo imprimée" hidden>
+  </div>
   <p id="stInfo">Laissez cette fenêtre ouverte et au premier plan. Les photos envoyées par l’iPad s’impriment toutes seules, puis sont effacées en ligne.</p>
+  <label id="stCamRow">Caméra pour l’iPad
+    <select id="stCam"></select>
+  </label>
   <label id="stDelayRow">Attente entre deux impressions
     <select id="stDelay">
       <option value="3">3 secondes</option><option value="10">10 secondes</option><option value="20">20 secondes</option>
@@ -514,7 +532,7 @@ if(!window.HTMLDialogElement||typeof HTMLDialogElement.prototype.showModal!=='fu
   });
 }
 const app=$('app'),photo=$('photo'),video=$('video'),shot=$('shot'),num=$('num'),view=$('view'),vctx=view.getContext('2d');
-let S={paper:'10x15',orient:'auto',delay:3,mirror:false,facing:'user',frame:'none',hat:'none',stache:false,glasses:false,caption:'',keep:168,autosave:true,beard:false,showDate:false,layout:'one',printMode:'image',stDelay:10,saverMin:5};
+let S={paper:'10x15',orient:'auto',delay:3,mirror:false,facing:'user',frame:'none',hat:'none',stache:false,glasses:false,caption:'',keep:168,autosave:true,beard:false,showDate:false,layout:'one',printMode:'image',stDelay:10,saverMin:5,stCam:''};
 try{Object.assign(S,JSON.parse(localStorage.getItem('photobooth')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('photobooth',JSON.stringify(S))}catch(e){}};
 let stream=null,lockR=null,busy=false,dataUrl='',wake=null,previewMirror=true;
@@ -544,9 +562,12 @@ addEventListener('orientationchange',()=>setTimeout(fit,200));
 /* ---------- Caméra ---------- */
 function showError(e){
   const n=e&&e.name;
+  if(n==='Closed')return;
   $('msgText').textContent=
     n==='NotAllowedError'||n==='SecurityError'?'La caméra est bloquée. Autorisez son accès dans les réglages du navigateur, puis touchez Réessayer.':
     n==='NotFoundError'||n==='OverconstrainedError'?'Aucune caméra détectée sur cet appareil.':
+    n==='NoPC'?'La caméra de l’ordinateur ne répond pas. Sur l’ordinateur : Admin, « PC : poste d’impression et caméra », puis choisissez la caméra. Les deux appareils doivent être sur le même Wi-Fi. L’iPad réessaie tout seul.':
+    n==='Taken'?'La caméra de l’ordinateur est utilisée par un autre appareil. Touchez Réessayer pour la reprendre ici.':
     n==='NoAPI'?'La caméra nécessite une page en HTTPS (ou ouverte depuis localhost). Hébergez la page en HTTPS, puis rouvrez-la.':
     'Impossible de démarrer la caméra. Fermez les autres applications qui l’utilisent, puis touchez Réessayer.';
   $('msg').hidden=false;
@@ -560,7 +581,16 @@ function startCamera(){
 }
 async function startCameraNow(){
   if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+  camTaken=false;
+  if(camPC&&!signedIn()){setModes(relay,false);toast('Session Admin terminée : retour à la caméra de l’iPad.')}
   try{
+    if(camPC){
+      if($('msg').hidden){$('msgText').textContent='Connexion à la caméra de l’ordinateur…';$('msg').hidden=false}
+      await openPcCam();
+      if(!started&&!busy){closePcCam();return}
+      previewMirror=true;$('msg').hidden=true;keepAwake();
+      return;
+    }
     if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw{name:'NoAPI'};
     const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:S.facing},width:{ideal:1920},height:{ideal:1080}},audio:false});
     if(!started&&!busy){st.getTracks().forEach(t=>t.stop());return}
@@ -798,12 +828,13 @@ function drawFrame(x,cw,ch,f=S.frame){
 }
 
 /* ---------- Rendu (aperçu et photo finale) ---------- */
-function render(x,cw,ch,mirror,fc){
-  const vw=video.videoWidth,vh=video.videoHeight;
+/* src : la vidéo, ou la photo pleine qualité envoyée par l'ordinateur. */
+function render(x,cw,ch,mirror,fc,src=video){
+  const vw=src.videoWidth||src.naturalWidth,vh=src.videoHeight||src.naturalHeight;
   let sw=vw,sh=vw*ch/cw;if(sh>vh){sh=vh;sw=vh*cw/ch}
   const sx=(vw-sw)/2,sy=(vh-sh)/2;
   x.save();if(mirror){x.translate(cw,0);x.scale(-1,1)}
-  x.drawImage(video,sx,sy,sw,sh,0,0,cw,ch);x.restore();
+  x.drawImage(src,sx,sy,sw,sh,0,0,cw,ch);x.restore();
   const P=l=>{const px=((l.x*vw-sx)/sw)*cw;return{x:mirror?cw-px:px,y:((l.y*vh-sy)/sh)*ch}};
   for(const f of fc)if(f&&f.length>454)dress(x,f,P);
   if(x===vctx&&swipe.on)drawSwipe(x,cw,ch);else drawFrame(x,cw,ch);
@@ -819,20 +850,26 @@ function tick(){
   }
   pk=render(vctx,view.width,view.height,previewMirror,faces);
 }
-function captureCanvas(cw,ch){
+/* La photo de l'ordinateur est prise un instant après l'image affichée : on y recherche les visages pour bien placer les accessoires. */
+function facesFor(im){
+  if(!accOn())return [];
+  if(im&&landmarker){try{const f=landmarker.detectForVideo(im,performance.now()).faceLandmarks;if(f&&f.length)return f}catch(e){}}
+  return faces;
+}
+function captureCanvas(cw,ch,im){
   const c=document.createElement('canvas');c.width=cw;c.height=ch;
-  render(c.getContext('2d'),cw,ch,S.mirror,accOn()?faces:[]);
+  render(c.getContext('2d'),cw,ch,S.mirror,facesFor(im),im||video);
   return c;
 }
-function capture(){
+function capture(im){
   const r=ratio(),L=1800;
   const cw=r>=1?L:Math.round(L*r),ch=r>=1?Math.round(L/r):L;
   /* On libère la mémoire du canvas aussitôt : iOS limite fort la mémoire totale des canvas. */
-  const c=captureCanvas(cw,ch),u=c.toDataURL('image/jpeg',.93);c.width=c.height=0;return u;
+  const c=captureCanvas(cw,ch,im),u=c.toDataURL('image/jpeg',.93);c.width=c.height=0;return u;
 }
 /* Feuille 10×15 à 18 px/mm avec 2 mm de blanc autour et entre les photos : chaque case fait exactement 4:3. */
 const SHEET_M=36,SLOT_L=1728,SLOT_S=1296;
-function smallShot(){return lockR>=1?captureCanvas(SLOT_L,SLOT_S):captureCanvas(SLOT_S,SLOT_L)}
+function smallShot(im){return lockR>=1?captureCanvas(SLOT_L,SLOT_S,im):captureCanvas(SLOT_S,SLOT_L,im)}
 function composeTwo(a,b){
   const stack=a.width>=a.height,m=SHEET_M;
   const c=document.createElement('canvas');
@@ -865,15 +902,15 @@ async function shoot(){
 async function shootNow(){
   lockR=ratio();app.dataset.s='count';
   if(two()){
-    await countdown();flash();const a=smallShot();
+    await countdown();flash();const a=smallShot(await pcStill());
     await sleep(600);pop('Encore une !');await sleep(1400);
-    await countdown();flash();const b=smallShot();
+    await countdown();flash();const b=smallShot(await pcStill());
     const sheet=composeTwo(a,b);
     dataUrl=sheet.toDataURL('image/jpeg',.93);
     lockR=sheet.width/sheet.height;fit();
   }else{
     await countdown();flash();
-    dataUrl=capture();
+    dataUrl=capture(await pcStill());
   }
   shot.src=dataUrl;$('sheetImg').src=dataUrl;
   try{shareFile=toFile(dataUrl)}catch(e){shareFile=null}
@@ -1402,7 +1439,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)purge()});
 /* ---------- Caméra toujours vivante : relance si elle se fige (fenêtres, galerie, mise en veille) ---------- */
 let lastT=-1,stuck=0,reviving=false;
 async function revive(){
-  if(!started||reviving||document.hidden||app.dataset.s==='review')return;
+  if(!started||reviving||camTaken||document.hidden||app.dataset.s==='review')return;
   const tr=stream&&stream.getVideoTracks()[0];
   if(!stream||!stream.active||!tr||tr.readyState==='ended'){reviving=true;await startCamera();reviving=false;lastT=-1;stuck=0;return}
   if(video.paused){try{await video.play()}catch(e){}}
@@ -1422,6 +1459,7 @@ $('back').onclick=()=>{
   if(busy)return;
   started=false;lockR=null;app.dataset.s='live';
   strokes=[];drawMode(false);
+  closePcCam();
   if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
   const w=$('welcome');w.hidden=false;requestAnimationFrame(()=>w.classList.remove('off'));
 };
@@ -1443,6 +1481,7 @@ const FIREBASE_CONFIG={
 };
 const FB_SDK='https://www.gstatic.com/firebasejs/13.5.1/';
 let fb=null,relay=false,sending=0;
+let camPC=false,camTaken=false,pcCam=null; /* caméra de l'ordinateur : voir plus bas */
 async function fbInit(){
   if(fb)return fb;
   if(!FIREBASE_CONFIG)throw {code:'noconfig'};
@@ -1472,7 +1511,12 @@ function adminView(){
     $('admCode').value='';$('admErr').textContent='';
   }
 }
-function setRelay(on){relay=on;$('modeTag').hidden=!on}
+function setModes(print,cam){
+  relay=print;camPC=cam;if(!cam)closePcCam();
+  $('modeTag').hidden=!print&&!cam;
+  $('modeTag').textContent=print&&cam?'Caméra et impression par l’ordinateur':cam?'Caméra de l’ordinateur':'Impression par l’ordinateur';
+}
+function setRelay(on){setModes(on,camPC)}
 $('admBtn').onclick=()=>{adminView();$('admin').showModal();if(!signedIn())setTimeout(()=>($('admEmailRow').hidden?$('admCode'):$('admEmail')).focus(),50)};
 $('admCancel').onclick=()=>$('admin').close();
 $('admClose').onclick=()=>$('admin').close();
@@ -1490,10 +1534,12 @@ $('admLogin').onsubmit=async ev=>{
   }catch(e){$('admErr').textContent=loginError(e)}
   finally{b.disabled=false}
 };
-$('modeRelay').onclick=()=>{setRelay(true);$('admin').close();toast('Les photos seront imprimées sur l’ordinateur « poste d’impression ».');$('go').click()};
-$('modeTablet').onclick=()=>{setRelay(false);$('admin').close();toast('Impression depuis la tablette (AirPrint).')};
+$('modeRelay').onclick=()=>{setModes(true,false);$('admin').close();toast('Les photos seront imprimées sur l’ordinateur « poste d’impression ».');$('go').click()};
+$('modeCam').onclick=()=>{setModes(false,true);$('admin').close();$('go').click()};
+$('modeBoth').onclick=()=>{setModes(true,true);$('admin').close();$('go').click()};
+$('modeTablet').onclick=()=>{setModes(false,false);$('admin').close();toast('Tablette seule : caméra de l’iPad et impression AirPrint.')};
 $('modeStation').onclick=()=>{$('admin').close();startStation()};
-$('admOut').onclick=async()=>{setRelay(false);stopStation();try{await fb.Au.signOut(fb.auth)}catch(e){}adminView()};
+$('admOut').onclick=async()=>{setModes(false,false);stopStation();try{await fb.Au.signOut(fb.auth)}catch(e){}adminView()};
 
 /* Côté iPad : envoie la photo à l'ordinateur. */
 function readAsDataURL(blob){return new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(f.result);f.onerror=()=>rej(f.error);f.readAsDataURL(blob)})}
@@ -1608,13 +1654,14 @@ function startStation(){
   $('welcome').hidden=true;$('station').hidden=false;
   const {D,db:d}=fb;
   stOffs.push(D.onValue(D.ref(d,'.info/connected'),s=>{stLive=!!s.val();stRefresh()}));
-  stOffs.push(D.onChildAdded(D.query(D.ref(d,'jobs'),D.orderByKey()),snap=>{stQueue.push(snap.ref);stRefresh();stPump()},e=>stStatus('Accès refusé par Firebase : vérifiez les règles de la base ('+(e&&e.code||'')+').',false)));
+  stOffs.push(D.onChildAdded(D.query(D.ref(d,'jobs'),D.orderByKey()),snap=>{if(snap.key===CAM_KEY)return;stQueue.push(snap.ref);stRefresh();stPump()},e=>stStatus('Accès refusé par Firebase : vérifiez les règles de la base ('+(e&&e.code||'')+').',false)));
   /* Photo annulée depuis l'iPad : on la retire de la file. */
   stOffs.push(D.onChildRemoved(D.ref(d,'jobs'),snap=>{stQueue=stQueue.filter(r=>r.key!==snap.key);stRefresh()}));
-  keepAwake();stRefresh();
+  keepAwake();stRefresh();startStCam();
 }
 function stopStation(){
   if(!stOn)return;
+  stopStCam();
   stOn=false;stOffs.forEach(off=>{try{off()}catch(e){}});stOffs=[];stQueue=[];
   $('station').hidden=true;
   const w=$('welcome');w.hidden=false;requestAnimationFrame(()=>w.classList.remove('off'));
@@ -1653,6 +1700,222 @@ async function stPump(){
 $('stPause').onclick=()=>{stPaused=!stPaused;$('stPause').textContent=stPaused?'Reprendre':'Pause';stRefresh();stPump()};
 $('stQuit').onclick=stopStation;
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&stOn)keepAwake()});
+
+/* ---------- Caméra de l'ordinateur en direct sur l'iPad (WebRTC) ----------
+   La vidéo et les photos vont directement de l'ordinateur à l'iPad par le Wi-Fi : elles ne passent pas par Firebase.
+   Firebase sert seulement à la mise en relation, dans jobs/camera, protégé par les mêmes règles que les impressions
+   (elles exigent un champ « img », laissé vide ici ; le poste d'impression ignore cette entrée).
+   1. l'iPad écrit une demande (req) ; 2. l'ordinateur répond par une offre ; 3. l'iPad renvoie sa réponse (answer). */
+const CAM_KEY='camera',RTC={iceServers:[{urls:'stun:stun.l.google.com:19302'}]};
+const camRef=k=>fb.D.ref(fb.db,'jobs/'+CAM_KEY+(k?'/'+k:''));
+const camWrite=o=>fb.D.update(camRef(),Object.assign({img:''},o));
+const camId=()=>Math.random().toString(36).slice(2)+Date.now().toString(36);
+/* On attend les adresses réseau avant d'envoyer, 2 s au plus. */
+function gathered(pc){
+  return new Promise(res=>{
+    if(pc.iceGatheringState==='complete')return res();
+    const t=setTimeout(res,2000);
+    pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);res()}});
+  });
+}
+/* Prévient si la liaison est perdue (4 s de tolérance pour une petite coupure de Wi-Fi). */
+function watchLink(pc,lost){
+  let t=0;
+  pc.addEventListener('connectionstatechange',()=>{
+    clearTimeout(t);
+    if(pc.connectionState==='failed')lost();
+    else if(pc.connectionState==='disconnected')t=setTimeout(()=>{if(pc.connectionState==='disconnected')lost()},4000);
+  });
+}
+
+/* --- Côté iPad --- */
+let camFails=0;
+function closePcCam(name){
+  const c=pcCam;if(!c)return;
+  pcCam=null;stream=null;
+  if(c.off)c.off();
+  if(c.pc)c.pc.close();
+  if(c.shot)c.shot(null);
+  c.end({name:name||'Closed'});
+}
+function openPcCam(){
+  closePcCam();
+  return new Promise((res,rej)=>{
+    const {D}=fb,c=pcCam={id:camId(),k:'',pc:null,dc:null,shot:null,off:null};
+    let own=null;
+    const free=()=>{if(own){own.getTracks().forEach(t=>t.stop());own=null}};
+    const timer=setTimeout(()=>{if(pcCam===c){camFails++;closePcCam('NoPC')}},15000);
+    c.end=err=>{clearTimeout(timer);free();if(err)rej(err);else{camFails=0;res()}};
+    const lost=()=>{if(pcCam===c)closePcCam('NoPC')};
+    const answer=async snap=>{
+      const o=snap.val();
+      if(pcCam!==c||!o||o.id!==c.id||o.k===c.k)return;
+      c.k=o.k;if(c.pc)c.pc.close();
+      const pc=c.pc=new RTCPeerConnection(RTC);
+      watchLink(pc,()=>{if(c.pc===pc)lost()});
+      pc.ondatachannel=e=>{
+        const dc=c.dc=e.channel;dc.binaryType='arraybuffer';
+        dc.onclose=()=>{if(c.dc===dc)lost()};
+        dc.onmessage=m=>{
+          if(pcCam!==c)return;
+          if(m.data==='taken'){camTaken=true;closePcCam('Taken');showError({name:'Taken'})}
+          else if(c.onData)c.onData(m.data);
+        };
+      };
+      pc.ontrack=async e=>{
+        /* Le moins de retard possible : pas de réserve d'images (ignoré par les Safari qui ne connaissent pas ces réglages). */
+        try{e.receiver.jitterBufferTarget=0}catch(err){}
+        try{e.receiver.playoutDelayHint=0}catch(err){}
+        const st=e.streams[0]||new MediaStream([e.track]);
+        video.srcObject=st;
+        try{await video.play()}catch(err){}
+        while(pcCam===c&&c.pc===pc&&!video.videoWidth)await sleep(100);
+        if(pcCam===c&&c.pc===pc){stream=st;c.end()}
+      };
+      try{
+        /* Après un échec : Safari ne donne la vraie adresse de l'iPad que si sa caméra est ouverte. On l'ouvre juste le temps de se connecter. */
+        if(camFails&&!own){
+          try{const s=await navigator.mediaDevices.getUserMedia({video:true});if(pcCam===c)own=s;else s.getTracks().forEach(t=>t.stop())}catch(err){}
+        }
+        await pc.setRemoteDescription({type:'offer',sdp:o.sdp});
+        await pc.setLocalDescription(await pc.createAnswer());
+        await gathered(pc);
+        if(pcCam===c&&c.pc===pc)await camWrite({answer:{k:o.k,sdp:pc.localDescription.sdp}});
+      }catch(err){if(c.pc===pc)lost()}
+    };
+    c.off=D.onValue(camRef('offer'),answer,lost);
+    camWrite({req:{id:c.id}}).catch(lost);
+  });
+}
+/* Demande la photo en pleine qualité à l'ordinateur. Sans réponse en 6 s, on garde l'image de la vidéo (null). */
+function pcStill(){
+  const c=pcCam;
+  if(!camPC||!c||!c.dc||c.dc.readyState!=='open')return Promise.resolve(null);
+  return new Promise(res=>{
+    const id=camId();let size=0,got=0,parts=null;
+    const done=im=>{clearTimeout(t);c.shot=c.onData=null;res(im)};
+    const t=setTimeout(()=>done(null),6000);
+    c.shot=done;
+    c.onData=d=>{
+      if(typeof d==='string'){
+        const h=JSON.parse(d);parts=null;
+        if(h.id!==id)return;
+        if(!h.size)return done(null);
+        size=h.size;got=0;parts=[];
+        return;
+      }
+      if(!parts)return;
+      parts.push(d);got+=d.byteLength;
+      if(got<size)return;
+      const u=URL.createObjectURL(new Blob(parts,{type:'image/jpeg'})),im=new Image();parts=null;
+      im.onload=async()=>{try{if(im.decode)await im.decode()}catch(e){}done(im);setTimeout(()=>URL.revokeObjectURL(u),10000)};
+      im.onerror=()=>{URL.revokeObjectURL(u);done(null)};
+      im.src=u;
+    };
+    try{c.dc.send(id)}catch(e){done(null)}
+  });
+}
+
+/* --- Côté ordinateur --- */
+let stStream=null,stPeer=null,stReq='',stCamOffs=[],stCamRun=0;
+const stVideo=$('stVideo');
+function stCamSay(t){$('stCamText').textContent=t;$('stCamText').hidden=!t}
+async function stCamList(){
+  let devs=[];
+  try{devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput'&&d.deviceId)}catch(e){}
+  const sel=$('stCam');sel.innerHTML='';
+  const add=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;sel.append(o)};
+  add('','Désactivée');
+  if(!devs.some(d=>d.label))add('on','Activée');
+  else devs.forEach((d,i)=>add(d.deviceId,d.label||'Caméra '+(i+1)));
+  /* La caméra choisie est débranchée : on garde le choix affiché, elle repartira quand elle sera rebranchée. */
+  if(S.stCam&&![...sel.options].some(o=>o.value===S.stCam))add(S.stCam,'Caméra choisie (non détectée)');
+  sel.value=S.stCam;
+}
+function stClosePeer(msg){
+  const p=stPeer;stPeer=null;if(!p)return;
+  if(msg&&p.dc.readyState==='open'){try{p.dc.send(msg)}catch(e){}setTimeout(()=>p.pc.close(),300)}
+  else p.pc.close();
+}
+function stopStCam(){
+  stCamRun++;
+  stCamOffs.forEach(off=>off());stCamOffs=[];stReq='';
+  stClosePeer();
+  if(stStream){stStream.getTracks().forEach(t=>t.stop());stStream=null}
+  stVideo.srcObject=null;stVideo.hidden=true;stCamSay('');
+}
+async function startStCam(){
+  stopStCam();
+  const run=stCamRun;
+  if(!S.stCam){stCamList();return}
+  stCamSay('Caméra : démarrage…');
+  try{
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw{name:'NoAPI'};
+    const id=S.stCam==='on'?{}:{deviceId:{exact:S.stCam}},size={width:{ideal:2560},height:{ideal:1440}};
+    /* « min » évite les modes très lents (2 images par seconde) que certaines webcams proposent en haute définition. */
+    let st;
+    try{st=await navigator.mediaDevices.getUserMedia({video:Object.assign({frameRate:{min:15,ideal:30}},id,size),audio:false})}
+    catch(e){if(e.name!=='OverconstrainedError')throw e;st=await navigator.mediaDevices.getUserMedia({video:Object.assign({},id,size),audio:false})}
+    if(run!==stCamRun||!stOn){st.getTracks().forEach(t=>t.stop());return}
+    stStream=st;
+    const tr=st.getVideoTracks()[0];
+    if(S.stCam==='on'&&tr.getSettings().deviceId){S.stCam=tr.getSettings().deviceId;save()}
+    tr.onended=()=>{if(run===stCamRun){stopStCam();stCamSay('Caméra débranchée. Rebranchez-la : elle repartira toute seule.')}};
+    stVideo.srcObject=st;stVideo.hidden=false;stVideo.play().catch(()=>{});
+    stCamSay('Caméra prête, en attente de l’iPad');
+    stCamList();
+    const {D}=fb,refused=e=>stCamSay('Caméra : accès refusé par Firebase ('+(e&&e.code||'')+').');
+    stCamOffs.push(D.onValue(camRef('req'),snap=>{const r=snap.val();if(r&&r.id&&r.id!==stReq){stReq=r.id;stOffer(r.id)}},refused));
+    stCamOffs.push(D.onValue(camRef('answer'),snap=>{
+      const a=snap.val(),p=stPeer;
+      if(a&&p&&a.k===p.k&&p.pc.signalingState==='have-local-offer')p.pc.setRemoteDescription({type:'answer',sdp:a.sdp}).catch(()=>{});
+    },refused));
+  }catch(e){
+    if(run!==stCamRun)return;
+    const n=e&&e.name;
+    stCamSay('Caméra : '+(n==='NotAllowedError'?'accès bloqué. Cliquez sur l’icône à gauche de l’adresse du site pour l’autoriser, puis choisissez-la à nouveau.':
+      n==='NotFoundError'||n==='OverconstrainedError'?'non détectée. Vérifiez le câble.':
+      n==='NotReadableError'?'déjà utilisée par un autre logiciel. Fermez-le, puis choisissez-la à nouveau.':'démarrage impossible ('+(n||'erreur')+').'));
+    stCamList();
+  }
+}
+async function stOffer(id){
+  stClosePeer('taken');
+  const pc=new RTCPeerConnection(RTC),tr=stStream.getVideoTracks()[0],p=stPeer={pc,k:camId(),dc:pc.createDataChannel('photo')};
+  const mine=()=>stPeer===p;
+  const gone=()=>{if(mine()){stClosePeer();stCamSay('iPad déconnecté, en attente de l’iPad')}};
+  watchLink(pc,gone);
+  p.dc.onopen=()=>{if(mine())stCamSay('Caméra en direct sur l’iPad ✓')};
+  p.dc.onclose=gone;
+  p.dc.onmessage=e=>stSnap(p.dc,String(e.data));
+  /* L'aperçu est limité à 1280 px de large (assez pour l'écran de l'iPad) ; la photo, elle, part en pleine taille. */
+  const w=tr.getSettings().width||1280;
+  const tc=pc.addTransceiver(tr,{direction:'sendonly',streams:[stStream],sendEncodings:[{maxBitrate:4000000,scaleResolutionDownBy:Math.max(1,w/1280)}]});
+  /* H.264 d'abord : les anciens iPad le décodent sans effort. */
+  try{
+    const cs=RTCRtpSender.getCapabilities('video').codecs,h=c=>/h264/i.test(c.mimeType);
+    tc.setCodecPreferences(cs.filter(h).concat(cs.filter(c=>!h(c))));
+  }catch(e){}
+  try{
+    await pc.setLocalDescription(await pc.createOffer());
+    await gathered(pc);
+    if(mine())await camWrite({offer:{id,k:p.k,sdp:pc.localDescription.sdp}});
+  }catch(e){if(mine())stCamSay('Caméra : liaison impossible ('+(e&&(e.code||e.name)||'erreur')+').')}
+}
+async function stSnap(dc,id){
+  try{
+    const c=document.createElement('canvas');c.width=stVideo.videoWidth;c.height=stVideo.videoHeight;
+    c.getContext('2d').drawImage(stVideo,0,0);
+    const blob=await new Promise(res=>c.toBlob(res,'image/jpeg',.93)),buf=await blob.arrayBuffer();
+    dc.send(JSON.stringify({id,size:buf.byteLength}));
+    for(let i=0;i<buf.byteLength;i+=16384)dc.send(buf.slice(i,i+16384));
+  }catch(e){try{dc.send(JSON.stringify({id,size:0}))}catch(_){}}
+}
+$('stCam').onchange=e=>{S.stCam=e.target.value;save();startStCam()};
+if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.mediaDevices.addEventListener('devicechange',()=>{
+  if(!stOn)return;
+  if(S.stCam&&!stStream)startStCam();else stCamList();
+});
 
 /* ---------- Écran de veille : après quelques minutes sans toucher, un petit train tourne autour du sapin ----------
    La caméra est arrêtée (retour à l'accueil) pour ménager la batterie ; un toucher n'importe où le referme. */

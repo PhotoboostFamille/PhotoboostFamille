@@ -1,11 +1,13 @@
-# Impression directe par un ordinateur
+# Impression et caméra par un ordinateur
 
 Par défaut, rien ne change : le bouton **Photoboost** (l'appareil photo de l'accueil) imprime depuis l'iPad avec AirPrint, sans code et sans rien envoyer en ligne.
 
 Le bouton **Admin** demande le code (ton compte Firebase) à chaque ouverture du site, puis propose :
 
 - **Photoboost : imprimer sur l'ordinateur** (sur l'iPad) : chaque photo imprimée est envoyée à l'ordinateur au lieu d'AirPrint. Un badge vert « Impression par l'ordinateur » s'affiche sur l'accueil.
-- **PC : poste d'impression** (sur l'ordinateur) : l'ordinateur reçoit les photos, les imprime tout seul, puis les efface de Firebase.
+- **Photoboost : caméra de l'ordinateur** (sur l'iPad) : l'iPad affiche en direct la caméra branchée à l'ordinateur, et imprime avec AirPrint.
+- **Photoboost : caméra et impression de l'ordinateur** (sur l'iPad) : les deux à la fois.
+- **PC : poste d'impression et caméra** (sur l'ordinateur) : l'ordinateur reçoit les photos, les imprime tout seul, puis les efface de Firebase. Il peut aussi envoyer sa caméra à l'iPad (voir partie 5).
 - **Tablette seule (AirPrint)** : revient à l'impression normale.
 
 Si la page est rechargée, la connexion est oubliée et l'iPad revient en mode tablette seule.
@@ -83,7 +85,7 @@ open -na "Google Chrome" --args --user-data-dir="$HOME/photoboost-chrome" --kios
 
 Pour l'étape 2, utilise la même commande sans `--kiosk-printing`. Tu peux ajouter `--kiosk` pour le plein écran (on en sort avec Alt + F4 sur Windows, Cmd + Q sur Mac).
 
-4. Sur l'ordinateur : **Admin** → code → **PC : poste d'impression**. Le point vert indique que le poste est prêt. Laisse la fenêtre ouverte, au premier plan, et désactive la mise en veille de l'ordinateur.
+4. Sur l'ordinateur : **Admin** → code → **PC : poste d'impression et caméra**. Le point vert indique que le poste est prêt. Laisse la fenêtre ouverte, au premier plan, et désactive la mise en veille de l'ordinateur.
 
 ## 4. Sur l'iPad
 
@@ -93,7 +95,21 @@ Pour l'étape 2, utilise la même commande sans `--kiosk-printing`. Tu peux ajou
 - **Attente entre deux impressions** : réglable uniquement sur l'ordinateur, sur l'écran « Poste d'impression » (10 secondes par défaut). Elle laisse l'imprimante démarrer avant la feuille suivante, et pendant ce temps les photos suivantes restent annulables depuis l'iPad.
 - Depuis la **Galerie**, **Sélectionner** permet d'envoyer plusieurs photos d'un coup, avec un nombre de copies par photo.
 
+## 5. Utiliser la caméra de l'ordinateur
+
+La vidéo va directement de l'ordinateur à l'iPad par le Wi-Fi, sans passer par Firebase. Aucune nouvelle règle Firebase n'est à publier. Internet reste nécessaire pour taper le code et pour relier les deux appareils.
+
+1. Branche la caméra à l'ordinateur (webcam USB, ou appareil photo reconnu comme webcam). L'ordinateur et l'iPad doivent être sur le **même Wi-Fi** ; un ordinateur branché à la box par câble donne le moins de retard.
+2. Sur l'ordinateur : **Admin** → code → **PC : poste d'impression et caméra**. Dans **Caméra pour l'iPad**, choisis **Activée** et autorise la caméra dans Chrome. La liste affiche ensuite le nom des caméras. Le choix est retenu pour les fois suivantes.
+3. Sur l'iPad : **Admin** → code → **Photoboost : caméra de l'ordinateur** (ou **caméra et impression**). L'image arrive en quelques secondes.
+
+L'iPad garde tous ses boutons, cadres et effets. À la fin du compte à rebours, l'ordinateur prend la photo dans la pleine taille de la vidéo de la caméra et l'envoie à l'iPad. S'il ne répond pas, l'iPad garde l'image de la vidéo. Tiens l'iPad en paysage : en portrait, les côtés de l'image sont coupés.
+
+Si la liaison se coupe, l'iPad se reconnecte tout seul.
+
 ## En cas de souci
+
+- « La caméra de l'ordinateur ne répond pas » : vérifie que l'écran du poste indique « Caméra prête », que les deux appareils sont sur le même Wi-Fi (pas le Wi-Fi « invité », qui sépare les appareils) et que le pare-feu de l'ordinateur laisse passer Chrome.
 
 - « Firebase n'est pas encore configuré » : l'étape 2 n'est pas faite.
 - « E-mail ou code incorrect » : vérifie l'utilisateur créé à l'étape 3.
