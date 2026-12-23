@@ -217,9 +217,10 @@ input[type=email],input[type=password]{min-height:48px;padding:0 .8rem;border-ra
 .st-wait .js{color:#ffd27a}.st-printing .js{color:#8fd0ff}.st-sent .js{color:#7ee39a}.st-cancelled .js,.st-error .js{color:#ffb4ae}
 #prBadge{min-width:1.6em;height:1.6em;padding:0 .4em;border-radius:99px;background:var(--red);color:#fff;font-size:.8em;display:inline-grid;place-items:center}
 #prBadge[hidden]{display:none}
-#station{overflow:auto}
-#stDelayRow,#stCamRow{margin:0;display:flex;align-items:center;gap:.8rem;font-size:max(16px,2.2vmin)}
-#stDelayRow select,#stCamRow select{min-height:44px;max-width:60vw}
+#station{overflow:auto;justify-content:safe center}
+#stOpts{display:flex;flex-wrap:wrap;justify-content:center;gap:2vmin 4vmin}
+#stDelayRow,#stCamRow,#stQRow{margin:0;display:flex;align-items:center;gap:.8rem;font-size:max(16px,2.2vmin)}
+#stDelayRow select,#stCamRow select,#stQRow select{min-height:44px;max-width:60vw}
 .admT{font-weight:700;margin:1.1rem 0 .2rem}
 /* ---------- Écran de veille : petit train autour du sapin ---------- */
 #saver{position:fixed;left:0;top:0;right:0;bottom:0;z-index:300;background:radial-gradient(ellipse at 50% 35%,#1f3157 0,#0f1a33 55%,#060b18 100%);overflow:hidden;cursor:pointer;opacity:0;transition:opacity 1s ease}
@@ -456,8 +457,12 @@ input[type=email],input[type=password]{min-height:48px;padding:0 .8rem;border-ra
     <img id="stLast" alt="Dernière photo imprimée" hidden>
   </div>
   <p id="stInfo">Laissez cette fenêtre ouverte et au premier plan. Les photos envoyées par l’iPad s’impriment toutes seules, puis sont effacées en ligne.</p>
+  <div id="stOpts">
   <label id="stCamRow">Caméra pour l’iPad
     <select id="stCam"></select>
+  </label>
+  <label id="stQRow">Vidéo sur l’iPad
+    <select id="stQ"><option value="net">Nette (Full HD)</option><option value="fluide">Légère (si l’image saccade ou retarde)</option></select>
   </label>
   <label id="stDelayRow">Attente entre deux impressions
     <select id="stDelay">
@@ -465,6 +470,7 @@ input[type=email],input[type=password]{min-height:48px;padding:0 .8rem;border-ra
       <option value="30">30 secondes</option><option value="45">45 secondes</option><option value="60">1 minute</option><option value="90">1 min 30</option>
     </select>
   </label>
+  </div>
   <div class="menu">
     <button type="button" id="stPause">Pause</button>
     <button type="button" id="stQuit">Quitter</button>
@@ -532,7 +538,7 @@ if(!window.HTMLDialogElement||typeof HTMLDialogElement.prototype.showModal!=='fu
   });
 }
 const app=$('app'),photo=$('photo'),video=$('video'),shot=$('shot'),num=$('num'),view=$('view'),vctx=view.getContext('2d');
-let S={paper:'10x15',orient:'auto',delay:3,mirror:false,facing:'user',frame:'none',hat:'none',stache:false,glasses:false,caption:'',keep:168,autosave:true,beard:false,showDate:false,layout:'one',printMode:'image',stDelay:10,saverMin:5,stCam:''};
+let S={paper:'10x15',orient:'auto',delay:3,mirror:false,facing:'user',frame:'none',hat:'none',stache:false,glasses:false,caption:'',keep:168,autosave:true,beard:false,showDate:false,layout:'one',printMode:'image',stDelay:10,saverMin:5,stCam:'',stQ:'net'};
 try{Object.assign(S,JSON.parse(localStorage.getItem('photobooth')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('photobooth',JSON.stringify(S))}catch(e){}};
 let stream=null,lockR=null,busy=false,dataUrl='',wake=null,previewMirror=true;
@@ -553,7 +559,7 @@ function ratio(){
 function fit(){
   /* L'aperçu remplit tout l'écran ; la photo finale garde le format du papier (ratio()). */
   const w=Math.max(photo.clientWidth||innerWidth,2),h=Math.max(photo.clientHeight||innerHeight,2);
-  const k=Math.min(Math.min(devicePixelRatio||1,2),1280/Math.max(w,h));
+  const k=Math.min(Math.min(devicePixelRatio||1,2),(camPC?1920:1280)/Math.max(w,h));
   view.width=Math.max(2,Math.round(w*k));view.height=Math.max(2,Math.round(h*k));
 }
 addEventListener('resize',fit);
@@ -1868,7 +1874,7 @@ async function startStCam(){
     stCamOffs.push(D.onValue(camRef('req'),snap=>{const r=snap.val();if(r&&r.id&&r.id!==stReq){stReq=r.id;stOffer(r.id)}},refused));
     stCamOffs.push(D.onValue(camRef('answer'),snap=>{
       const a=snap.val(),p=stPeer;
-      if(a&&p&&a.k===p.k&&p.pc.signalingState==='have-local-offer')p.pc.setRemoteDescription({type:'answer',sdp:a.sdp}).catch(()=>{});
+      if(a&&p&&a.k===p.k&&p.pc.signalingState==='have-local-offer')p.pc.setRemoteDescription({type:'answer',sdp:quickStart(a.sdp)}).catch(()=>{});
     },refused));
   }catch(e){
     if(run!==stCamRun)return;
@@ -1879,6 +1885,14 @@ async function startStCam(){
     stCamList();
   }
 }
+/* Chrome commence à 0,3 Mbit/s et monte lentement : l'image reste floue au début. On le fait partir plus haut ; il baisse seul si le Wi-Fi ne suit pas. */
+function quickStart(sdp){
+  const kbps=S.stQ==='fluide'?2500:6000;
+  return sdp.replace(/a=rtpmap:(\d+) (?:H264|VP8|VP9|AV1)\/90000\r\n/gi,(l,pt)=>{
+    const f=new RegExp('a=fmtp:'+pt+' ').test(sdp);
+    return f?l:l+'a=fmtp:'+pt+' x-google-start-bitrate='+kbps+'\r\n';
+  }).replace(/(a=fmtp:\d+ (?:[^\r\n]*;)?(?:profile-level-id|profile-id|level-idx|packetization-mode)=[^\r\n]*)/g,'$1;x-google-start-bitrate='+kbps);
+}
 async function stOffer(id){
   stClosePeer('taken');
   const pc=new RTCPeerConnection(RTC),tr=stStream.getVideoTracks()[0],p=stPeer={pc,k:camId(),dc:pc.createDataChannel('photo')};
@@ -1888,9 +1902,9 @@ async function stOffer(id){
   p.dc.onopen=()=>{if(mine())stCamSay('Caméra en direct sur l’iPad ✓')};
   p.dc.onclose=gone;
   p.dc.onmessage=e=>stSnap(p.dc,String(e.data));
-  /* L'aperçu est limité à 1280 px de large (assez pour l'écran de l'iPad) ; la photo, elle, part en pleine taille. */
-  const w=tr.getSettings().width||1280;
-  const tc=pc.addTransceiver(tr,{direction:'sendonly',streams:[stStream],sendEncodings:[{maxBitrate:4000000,scaleResolutionDownBy:Math.max(1,w/1280)}]});
+  /* Taille de la vidéo en direct ; la photo, elle, part toujours en pleine taille. */
+  const net=S.stQ!=='fluide',w=tr.getSettings().width||1280;
+  const tc=pc.addTransceiver(tr,{direction:'sendonly',streams:[stStream],sendEncodings:[{maxBitrate:net?12000000:4000000,scaleResolutionDownBy:Math.max(1,w/(net?1920:1280))}]});
   /* H.264 d'abord : les anciens iPad le décodent sans effort. */
   try{
     const cs=RTCRtpSender.getCapabilities('video').codecs,h=c=>/h264/i.test(c.mimeType);
@@ -1911,6 +1925,8 @@ async function stSnap(dc,id){
     for(let i=0;i<buf.byteLength;i+=16384)dc.send(buf.slice(i,i+16384));
   }catch(e){try{dc.send(JSON.stringify({id,size:0}))}catch(_){}}
 }
+$('stQ').value=S.stQ;
+$('stQ').onchange=e=>{S.stQ=e.target.value;save();startStCam()};
 $('stCam').onchange=e=>{S.stCam=e.target.value;save();startStCam()};
 if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.mediaDevices.addEventListener('devicechange',()=>{
   if(!stOn)return;

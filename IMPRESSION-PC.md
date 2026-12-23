@@ -107,6 +107,8 @@ L'iPad garde tous ses boutons, cadres et effets. À la fin du compte à rebours,
 
 Si la liaison se coupe, l'iPad se reconnecte tout seul.
 
+**Vidéo sur l'iPad** (sur l'écran du poste) : **Nette** (Full HD, par défaut) ou **Légère** si l'image saccade ou prend du retard. Ce réglage ne change pas la qualité des photos.
+
 ## En cas de souci
 
 - « La caméra de l'ordinateur ne répond pas » : vérifie que l'écran du poste indique « Caméra prête », que les deux appareils sont sur le même Wi-Fi (pas le Wi-Fi « invité », qui sépare les appareils) et que le pare-feu de l'ordinateur laisse passer Chrome.
