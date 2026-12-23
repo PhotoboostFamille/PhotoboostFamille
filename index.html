@@ -1931,12 +1931,12 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&stOn)keep
   $('gameBtn').onclick=open;$('gmBack').onclick=$('gmQuit').onclick=close;window.closeGame=close;
   $('gmPlay').onclick=()=>{if(state!=='pause')reset();state='play';panel.hidden=true;$('gmPlay').blur();hud()};
 
-  /* --- Commandes : glisser (sans devoir lever le doigt entre deux voies), toucher un côté, ou flèches du clavier --- */
+  /* --- Commandes : glisser (un geste = un seul rail, même si le doigt va loin), toucher un côté, ou flèches du clavier --- */
   const move=s=>{if(state==='play')lane=Math.max(-1,Math.min(1,lane+s))};
-  let sx=0,id=null,slid=false;
-  const down=(i,X)=>{id=i;sx=X;slid=false};
-  const drag=(i,X)=>{if(i!==id)return;const d=X-sx;if(Math.abs(d)>Math.min(60,Math.max(26,W*.05))){move(Math.sign(d));sx=X;slid=true}};
-  const up=(i,X)=>{if(i!==id)return;id=null;if(!slid)move(X<W/2?-1:1)};
+  let sx=0,id=null;
+  const down=(i,X)=>{id=i;sx=X};
+  const drag=(i,X)=>{if(i!==id)return;const d=X-sx;if(Math.abs(d)>Math.min(60,Math.max(26,W*.05))){id=null;move(Math.sign(d))}};
+  const up=(i,X)=>{if(i!==id)return;id=null;move(X<W/2?-1:1)};
   if(window.PointerEvent){
     c.addEventListener('pointerdown',e=>{try{c.setPointerCapture(e.pointerId)}catch(_){}down(e.pointerId,e.clientX)});
     c.addEventListener('pointermove',e=>drag(e.pointerId,e.clientX));
