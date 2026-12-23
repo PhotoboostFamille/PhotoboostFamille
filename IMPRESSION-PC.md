@@ -5,8 +5,7 @@ Par défaut, rien ne change : le bouton **Photoboost** (l'appareil photo de l'ac
 Le bouton **Admin** demande le code (ton compte Firebase) à chaque ouverture du site, puis propose :
 
 - **Photoboost : imprimer sur l'ordinateur** (sur l'iPad) : chaque photo imprimée est envoyée à l'ordinateur au lieu d'AirPrint. Un badge vert « Impression par l'ordinateur » s'affiche sur l'accueil.
-- **Photoboost : caméra de l'ordinateur** (sur l'iPad) : l'iPad affiche en direct la caméra branchée à l'ordinateur, et imprime avec AirPrint.
-- **Photoboost : caméra et impression de l'ordinateur** (sur l'iPad) : les deux à la fois.
+- **Photoboost : caméra et impression de l'ordinateur** (sur l'iPad) : l'iPad affiche en direct la caméra branchée à l'ordinateur, et les photos s'impriment sur l'ordinateur.
 - **PC : poste d'impression et caméra** (sur l'ordinateur) : l'ordinateur reçoit les photos, les imprime tout seul, puis les efface de Firebase. Il peut aussi envoyer sa caméra à l'iPad (voir partie 5).
 - **Tablette seule (AirPrint)** : revient à l'impression normale.
 
@@ -101,13 +100,13 @@ La vidéo va directement de l'ordinateur à l'iPad par le Wi-Fi, sans passer par
 
 1. Branche la caméra à l'ordinateur (webcam USB, ou appareil photo reconnu comme webcam). L'ordinateur et l'iPad doivent être sur le **même Wi-Fi** ; un ordinateur branché à la box par câble donne le moins de retard.
 2. Sur l'ordinateur : **Admin** → code → **PC : poste d'impression et caméra**. Dans **Caméra pour l'iPad**, choisis **Activée** et autorise la caméra dans Chrome. La liste affiche ensuite le nom des caméras. Le choix est retenu pour les fois suivantes.
-3. Sur l'iPad : **Admin** → code → **Photoboost : caméra de l'ordinateur** (ou **caméra et impression**). L'image arrive en quelques secondes.
+3. Sur l'iPad : **Admin** → code → **Photoboost : caméra et impression de l'ordinateur**. **Imprimer** envoie la photo à l'ordinateur, comme dans la partie 4. L'image arrive en quelques secondes.
 
-L'iPad garde tous ses boutons, cadres et effets. À la fin du compte à rebours, l'ordinateur prend la photo dans la pleine taille de la vidéo de la caméra et l'envoie à l'iPad. S'il ne répond pas, l'iPad garde l'image de la vidéo. Tiens l'iPad en paysage : en portrait, les côtés de l'image sont coupés.
+L'iPad garde tous ses boutons, cadres et effets. Les filtres visage sont calculés par l'ordinateur (il lui faut Internet la première fois). À la fin du compte à rebours, l'ordinateur prend quatre images en pleine taille, garde la plus nette et l'envoie à l'iPad. S'il ne répond pas, l'iPad garde l'image de la vidéo. Tiens l'iPad en paysage : en portrait, les côtés de l'image sont coupés.
 
 Si la caméra ou la liaison se coupe, l'ordinateur relance la caméra et l'iPad se reconnecte tout seul en quelques secondes. Sinon, touche **Relancer la caméra** sur l'ordinateur.
 
-**Vidéo sur l'iPad** (sur l'écran du poste) : **Nette** (Full HD, par défaut) ou **Légère** si l'image saccade ou prend du retard. Ce réglage ne change pas la qualité des photos.
+**Vidéo sur l'iPad** (sur l'écran du poste) : **Nette** (Full HD, par défaut) ou **Légère** si l'image saccade ou prend du retard. Avec **Légère**, les photos sont limitées au Full HD.
 
 ## En cas de souci
 

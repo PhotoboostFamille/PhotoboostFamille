@@ -437,8 +437,7 @@ input[type=email],input[type=password]{min-height:48px;padding:0 .8rem;border-ra
     <h2>Admin</h2>
     <p class="admT">Sur l’iPad</p>
     <button class="pill main" type="button" id="modeRelay">Photoboost : imprimer sur l’ordinateur</button>
-    <button class="pill" type="button" id="modeCam">Photoboost : caméra de l’ordinateur</button>
-    <button class="pill" type="button" id="modeBoth">Photoboost : caméra et impression de l’ordinateur</button>
+    <button class="pill" type="button" id="modeCam">Photoboost : caméra et impression de l’ordinateur</button>
     <button class="pill" type="button" id="modeTablet">Tablette seule (AirPrint)</button>
     <p class="admT">Sur l’ordinateur</p>
     <button class="pill main" type="button" id="modeStation">PC : poste d’impression et caméra</button>
@@ -543,6 +542,7 @@ let S={paper:'10x15',orient:'auto',delay:3,mirror:false,facing:'user',frame:'non
 try{Object.assign(S,JSON.parse(localStorage.getItem('photobooth')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('photobooth',JSON.stringify(S))}catch(e){}};
 let stream=null,lockR=null,busy=false,dataUrl='',wake=null,previewMirror=true;
+let camPC=false,camTaken=false,pcCam=null,pcFacesT=0,pcFaceFail=false; /* caméra de l'ordinateur : voir plus bas */
 let landmarker=null,loadingFaces=false,faces=[],frameN=0;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const accOn=()=>S.hat!=='none'||S.stache||S.glasses||S.beard;
@@ -602,6 +602,7 @@ async function startCameraNow(){
     const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:S.facing},width:{ideal:1920},height:{ideal:1080}},audio:false});
     if(!started&&!busy){st.getTracks().forEach(t=>t.stop());return}
     stream=st;video.srcObject=stream;await video.play();
+    needFaces();
     previewMirror=((stream.getVideoTracks()[0].getSettings().facingMode)||S.facing)==='user';
     $('msg').hidden=true;keepAwake();
   }catch(e){showError(e)}
@@ -620,17 +621,78 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&started){
 
 /* ---------- Détection des visages (chargée seulement si un accessoire est choisi) ---------- */
 function status(t){$('fxStatus').textContent=t}
+let faceTry=null,faceSeen=false,faceT0=0,faceErrs=0,faceTs=0,faceCv=null,makeFaces=null;
 async function ensureFaces(){
   if(landmarker||loadingFaces)return;
-  loadingFaces=true;status('Chargement des accessoires…');
+  loadingFaces=true;status('Chargement des accessoires…');flashLabel('Chargement des filtres…');
   try{
     const m=await import(VISION+'/vision_bundle.mjs');
     const fs=await m.FilesetResolver.forVisionTasks(VISION+'/wasm');
-    const make=d=>m.FaceLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:MODEL,delegate:d},runningMode:'VIDEO',numFaces:4});
-    try{landmarker=await make('GPU')}catch(e){landmarker=await make('CPU')}
+    makeFaces=d=>m.FaceLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:MODEL,delegate:d},runningMode:'VIDEO',numFaces:4,minFaceDetectionConfidence:.35,minFacePresenceConfidence:.35,minTrackingConfidence:.35});
+    try{landmarker=await makeFaces('GPU')}catch(e){landmarker=await makeFaces('CPU');faceSeen=true}
     status('');
-  }catch(e){status('Accessoires indisponibles : une connexion Internet est nécessaire pour les charger. Les cadres fonctionnent quand même.')}
+  }catch(e){
+    status('Accessoires indisponibles : une connexion Internet est nécessaire pour les charger. Les cadres fonctionnent quand même.');
+    /* La raison aide à trouver la panne sur les vieux iPad (« SyntaxError » : iPadOS trop ancien). */
+    if(started)toast('Filtres visage indisponibles sur cet appareil ('+(e&&(e.name||e.type)||'erreur')+').');
+    loadingFaces=false;throw e;
+  }
   loadingFaces=false;
+}
+/* Le détecteur ne voit pas un visage qui occupe moins d'un dixième de l'image (quelqu'un debout, un peu loin).
+   Si l'image entière ne donne rien, on cherche donc dans des morceaux agrandis, et on reste sur celui où il y a quelqu'un.
+   [centre x, centre y, taille du carré par rapport au petit côté] */
+const ZONES=[null,[.5,.5,1],[.25,.5,1],[.75,.5,1],[.5,.35,.6],[.3,.35,.6],[.7,.35,.6]];
+let zone=0,zoneT=0;
+function zoneRect(z,w,h){
+  if(!z)return [0,0,w,h];
+  const d=Math.min(w,h)*z[2];
+  return [Math.max(0,Math.min(w-d,w*z[0]-d/2)),Math.max(0,Math.min(h-d,h*z[1]-d/2)),d,d];
+}
+/* once : pour une photo, on essaie tous les morceaux tout de suite. */
+function detect(src,once){
+  const t=performance.now(),z0=zone;
+  if(zone&&!once&&t-zoneT>3000){
+    /* De temps en temps on revérifie l'image entière : quelqu'un d'autre a pu s'approcher. */
+    zoneT=t;const f=detectIn(src,0);if(f.length){zone=0;return f}
+  }
+  let f=detectIn(src,zone);
+  for(let i=1;!f.length&&i<ZONES.length;i++){
+    zone=(zone+1)%ZONES.length;zoneT=t;
+    f=detectIn(src,zone);
+    if(!once&&performance.now()-t>40)break;
+  }
+  if(once&&!f.length)zone=z0;
+  return f;
+}
+/* Cherche les visages dans une image réduite : plus rapide, plus stable, et les vieux Safari lisent mal une vidéo reçue en direct. */
+function detectIn(src,zi){
+  if(!landmarker)return [];
+  const w=src.videoWidth||src.naturalWidth||src.width,h=src.videoHeight||src.naturalHeight||src.height,[zx,zy,zw,zh]=zoneRect(ZONES[zi],w,h),k=Math.min(1,640/Math.max(zw,zh));
+  const c=faceCv||(faceCv=document.createElement('canvas')),cw=Math.round(zw*k),ch=Math.round(zh*k);
+  if(c.width!==cw||c.height!==ch){c.width=cw;c.height=ch}
+  c.getContext('2d').drawImage(src,zx,zy,zw,zh,0,0,cw,ch);
+  const run=l=>(l.detectForVideo(c,faceTs=Math.max(faceTs+1,performance.now())).faceLandmarks||[]).map(f=>f.map(q=>({x:(zx+q.x*zw)/w,y:(zy+q.y*zh)/h})));
+  let f=[];
+  try{f=run(landmarker);faceErrs=0}catch(e){faceErrs++}
+  if(f.length)faceSeen=true;
+  if(faceSeen&&faceErrs<5){if(faceTry&&faceTry.close){faceTry.close();faceTry=null}return f}
+  /* La carte graphique de certains iPad ne trouve jamais rien : on essaie aussi le calcul sans elle, et on garde celui qui marche. */
+  if(faceTry&&faceTry.detectForVideo){
+    try{const g=run(faceTry);if(g.length){const old=landmarker;landmarker=faceTry;faceTry=null;faceSeen=true;faceErrs=0;try{old.close()}catch(e){}return g}}catch(e){}
+  }else if(!faceTry&&makeFaces){
+    if(!faceT0)faceT0=Date.now();
+    if(faceErrs>=5||Date.now()-faceT0>4000){faceTry={};makeFaces('CPU').then(l=>{if(faceSeen&&faceErrs<5)l.close();else faceTry=l},()=>{})}
+  }
+  return f;
+}
+
+/* En direct : si un visage est perdu une image ou deux, on garde sa dernière position au lieu de faire clignoter le filtre. */
+let faceHeld=[],faceHeldT=0;
+function detectLive(src){
+  const f=detect(src),t=performance.now();
+  if(f.length||t-faceHeldT>500){faceHeld=f;if(f.length)faceHeldT=t}
+  return faceHeld;
 }
 
 /* ---------- Dessin des accessoires ---------- */
@@ -852,27 +914,30 @@ function tick(){
   requestAnimationFrame(tick);
   if(app.dataset.s==='review'||document.hidden||video.readyState<2||!video.videoWidth)return;
   if(!accOn())faces=[];
-  else if(landmarker&&(++frameN%2===0)){
-    try{faces=landmarker.detectForVideo(video,performance.now()).faceLandmarks||[]}catch(e){faces=[]}
-  }
+  else if(pcFaces()){if(performance.now()-pcFacesT>700)faces=[]}
+  else if(landmarker&&(++frameN%2===0))faces=detectLive(video);
   pk=render(vctx,view.width,view.height,previewMirror,faces);
 }
 /* La photo de l'ordinateur est prise un instant après l'image affichée : on y recherche les visages pour bien placer les accessoires. */
 function facesFor(im){
   if(!accOn())return [];
-  if(im&&landmarker){try{const f=landmarker.detectForVideo(im,performance.now()).faceLandmarks;if(f&&f.length)return f}catch(e){}}
+  if(im&&im.faces&&im.faces.length)return im.faces;
+  if(im&&!pcFaces()){const f=detect(im,true);if(f.length)return f}
   return faces;
 }
 function captureCanvas(cw,ch,im){
   const c=document.createElement('canvas');c.width=cw;c.height=ch;
-  render(c.getContext('2d'),cw,ch,S.mirror,facesFor(im),im||video);
+  const x=c.getContext('2d');x.imageSmoothingQuality='high';
+  render(x,cw,ch,S.mirror,facesFor(im),im||video);
   return c;
 }
 function capture(im){
-  const r=ratio(),L=1800;
+  const r=ratio();let L=1800;
+  /* La photo de l'ordinateur garde tous ses pixels (2700 au plus, soit 450 points par pouce en 10×15). */
+  if(im){const sw=Math.min(im.naturalWidth,im.naturalHeight*r);L=Math.max(L,Math.min(2700,Math.round(r>=1?sw:sw/r)))}
   const cw=r>=1?L:Math.round(L*r),ch=r>=1?Math.round(L/r):L;
   /* On libère la mémoire du canvas aussitôt : iOS limite fort la mémoire totale des canvas. */
-  const c=captureCanvas(cw,ch,im),u=c.toDataURL('image/jpeg',.93);c.width=c.height=0;return u;
+  const c=captureCanvas(cw,ch,im),u=c.toDataURL('image/jpeg',.95);c.width=c.height=0;return u;
 }
 /* Feuille 10×15 à 18 px/mm avec 2 mm de blanc autour et entre les photos : chaque case fait exactement 4:3. */
 const SHEET_M=36,SLOT_L=1728,SLOT_S=1296;
@@ -913,7 +978,7 @@ async function shootNow(){
     await sleep(600);pop('Encore une !');await sleep(1400);
     await countdown();flash();const b=smallShot(await pcStill());
     const sheet=composeTwo(a,b);
-    dataUrl=sheet.toDataURL('image/jpeg',.93);
+    dataUrl=sheet.toDataURL('image/jpeg',.95);
     lockR=sheet.width/sheet.height;fit();
   }else{
     await countdown();flash();
@@ -980,7 +1045,7 @@ function rotated(blob){
     i.onload=()=>{
       const c=document.createElement('canvas');c.width=i.height;c.height=i.width;
       const x=c.getContext('2d');x.translate(c.width/2,c.height/2);x.rotate(Math.PI/2);x.drawImage(i,-i.width/2,-i.height/2);
-      URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.93));
+      URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.95));
     };
     i.onerror=()=>{res(u)};i.src=u;
   });
@@ -1104,8 +1169,8 @@ function applyLens(i,announce){
   lens=i;const e=LENSES[i][2];
   S.hat=e.hat||'none';S.stache=!!e.stache;S.glasses=!!e.glasses;S.beard=!!e.beard;save();
   [...lensTrack.children].forEach((b,k)=>b.classList.toggle('sel',k===i));
-  if(accOn())ensureFaces();
   if(announce)flashLabel(LENSES[i][1]);
+  needFaces();
 }
 /* Position de la rangée : 0 = premier rond (sans effet) au centre, de plus en plus négatif vers la droite. */
 let lensX=0;
@@ -1488,7 +1553,6 @@ const FIREBASE_CONFIG={
 };
 const FB_SDK='https://www.gstatic.com/firebasejs/13.5.1/';
 let fb=null,relay=false,sending=0;
-let camPC=false,camTaken=false,pcCam=null; /* caméra de l'ordinateur : voir plus bas */
 async function fbInit(){
   if(fb)return fb;
   if(!FIREBASE_CONFIG)throw {code:'noconfig'};
@@ -1542,8 +1606,7 @@ $('admLogin').onsubmit=async ev=>{
   finally{b.disabled=false}
 };
 $('modeRelay').onclick=()=>{setModes(true,false);$('admin').close();toast('Les photos seront imprimées sur l’ordinateur « poste d’impression ».');$('go').click()};
-$('modeCam').onclick=()=>{setModes(false,true);$('admin').close();$('go').click()};
-$('modeBoth').onclick=()=>{setModes(true,true);$('admin').close();$('go').click()};
+$('modeCam').onclick=()=>{setModes(true,true);$('admin').close();$('go').click()};
 $('modeTablet').onclick=()=>{setModes(false,false);$('admin').close();toast('Tablette seule : caméra de l’iPad et impression AirPrint.')};
 $('modeStation').onclick=()=>{$('admin').close();startStation()};
 $('admOut').onclick=async()=>{setModes(false,false);stopStation();try{await fb.Au.signOut(fb.auth)}catch(e){}adminView()};
@@ -1737,6 +1800,27 @@ function watchLink(pc,lost){
 
 /* --- Côté iPad --- */
 let camFails=0;
+/* Filtres visage : c'est l'ordinateur, plus puissant, qui cherche les visages dans sa vidéo et envoie leur position.
+   L'iPad ne les cherche lui-même qu'avec sa propre caméra, ou si l'ordinateur n'y arrive pas. */
+function pcFaces(){return camPC&&!pcFaceFail}
+function needFaces(){
+  const on=accOn();
+  if(pcFaces()){const d=pcCam&&pcCam.dc;if(d&&d.readyState==='open')d.send('visages:'+(on?1:0))}
+  else if(on)ensureFaces().catch(()=>{});
+}
+/* Un visage = 478 points, x et y sur 16 bits (de -1 à 2, car un visage peut dépasser de l'image). */
+const FACE_N=478;
+function packFaces(list){
+  const a=new Uint16Array(list.length*FACE_N*2);let i=0;
+  const q=v=>Math.max(0,Math.min(65535,Math.round((v+1)/3*65535)));
+  for(const f of list)for(let k=0;k<FACE_N;k++){a[i++]=q(f[k].x);a[i++]=q(f[k].y)}
+  return a.buffer;
+}
+function unpackFaces(buf){
+  const a=new Uint16Array(buf),out=[],n=FACE_N*2;
+  for(let i=0;i+n<=a.length;i+=n){const f=[];for(let k=0;k<n;k+=2)f.push({x:a[i+k]/65535*3-1,y:a[i+k+1]/65535*3-1});out.push(f)}
+  return out;
+}
 function closePcCam(name){
   const c=pcCam;if(!c)return;
   pcCam=null;stream=null;video.srcObject=null;
@@ -1761,11 +1845,16 @@ function openPcCam(){
       const pc=c.pc=new RTCPeerConnection(RTC);
       watchLink(pc,()=>{if(c.pc===pc)lost()});
       pc.ondatachannel=e=>{
-        const dc=c.dc=e.channel;dc.binaryType='arraybuffer';
+        const dc=e.channel;dc.binaryType='arraybuffer';
+        if(dc.label==='visages'){dc.onmessage=m=>{if(pcCam===c&&pcFaces()){faces=unpackFaces(m.data);pcFacesT=performance.now()}};return}
+        c.dc=dc;pcFaceFail=false;
+        if(dc.readyState==='open')needFaces();else dc.onopen=()=>{if(pcCam===c)needFaces()};
         dc.onclose=()=>{if(c.dc===dc)lost()};
         dc.onmessage=m=>{
           if(pcCam!==c)return;
           if(m.data==='taken'){camTaken=true;closePcCam('Taken');showError({name:'Taken'})}
+          else if(m.data==='visages:chargement')flashLabel('Chargement des filtres…');
+          else if(m.data==='visages:erreur'){pcFaceFail=true;needFaces()}
           else if(c.onData)c.onData(m.data);
         };
       };
@@ -1801,22 +1890,24 @@ function pcStill(){
   const c=pcCam;
   if(!camPC||!c||!c.dc||c.dc.readyState!=='open')return Promise.resolve(null);
   return new Promise(res=>{
-    const id=camId();let size=0,got=0,parts=null;
+    const id=camId();let size=0,got=0,jpeg=0,parts=null;
     const done=im=>{clearTimeout(t);c.shot=c.onData=null;res(im)};
-    const t=setTimeout(()=>done(null),6000);
+    const t=setTimeout(()=>{toast('L’ordinateur n’a pas envoyé la photo : image de la vidéo gardée.',3000);done(null)},6000);
     c.shot=done;
     c.onData=d=>{
       if(typeof d==='string'){
         const h=JSON.parse(d);parts=null;
         if(h.id!==id)return;
         if(!h.size)return done(null);
-        size=h.size;got=0;parts=[];
+        size=h.size;jpeg=h.jpeg;got=0;parts=[];
         return;
       }
       if(!parts)return;
       parts.push(d);got+=d.byteLength;
       if(got<size)return;
-      const u=URL.createObjectURL(new Blob(parts,{type:'image/jpeg'})),im=new Image();parts=null;
+      const all=new Blob(parts),u=URL.createObjectURL(all.slice(0,jpeg,'image/jpeg')),im=new Image();
+      const buf=new Uint8Array(size);let o=0;for(const p of parts){buf.set(new Uint8Array(p),o);o+=p.byteLength}
+      im.faces=unpackFaces(buf.slice(jpeg).buffer);parts=null;
       im.onload=async()=>{try{if(im.decode)await im.decode()}catch(e){}done(im);setTimeout(()=>URL.revokeObjectURL(u),10000)};
       im.onerror=()=>{URL.revokeObjectURL(u);done(null)};
       im.src=u;
@@ -1873,10 +1964,10 @@ async function startStCam(){
   stCamBusy=true;
   try{
     if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw{name:'NoAPI'};
-    const found=await stFindCam(),id=found==='on'?{}:{deviceId:{exact:found}},size={width:{ideal:2560},height:{ideal:1440}};
-    /* « min » évite les modes très lents (2 images par seconde) que certaines webcams proposent en haute définition. */
+    const found=await stFindCam(),id=found==='on'?{}:{deviceId:{exact:found}},size=S.stQ==='fluide'?{width:{ideal:1920},height:{ideal:1080}}:{width:{ideal:3840},height:{ideal:2160}};
+    /* La plus grande image de la caméra (pour la photo), mais « min » évite les modes trop lents que certaines webcams proposent en haute définition. */
     let st;
-    try{st=await navigator.mediaDevices.getUserMedia({video:Object.assign({frameRate:{min:15,ideal:30}},id,size),audio:false})}
+    try{st=await navigator.mediaDevices.getUserMedia({video:Object.assign({frameRate:{min:24,ideal:30}},id,size),audio:false})}
     catch(e){if(e.name!=='OverconstrainedError')throw e;st=await navigator.mediaDevices.getUserMedia({video:Object.assign({},id,size),audio:false})}
     if(run!==stCamRun||!stOn){st.getTracks().forEach(t=>t.stop());return}
     stStream=st;
@@ -1923,13 +2014,13 @@ function quickStart(sdp){
 }
 async function stOffer(id){
   stClosePeer('taken');
-  const pc=new RTCPeerConnection(RTC),tr=stStream.getVideoTracks()[0],p=stPeer={pc,k:camId(),dc:pc.createDataChannel('photo')};
+  const pc=new RTCPeerConnection(RTC),tr=stStream.getVideoTracks()[0],p=stPeer={pc,k:camId(),dc:pc.createDataChannel('photo'),fc:pc.createDataChannel('visages',{ordered:false,maxRetransmits:0}),faces:false};
   const mine=()=>stPeer===p;
   const gone=()=>{if(mine()){stClosePeer();stCamSay('iPad déconnecté, en attente de l’iPad')}};
   watchLink(pc,gone);
   p.dc.onopen=()=>{if(mine())stCamSay('Caméra en direct sur l’iPad ✓')};
   p.dc.onclose=gone;
-  p.dc.onmessage=e=>stSnap(p.dc,String(e.data));
+  p.dc.onmessage=e=>{const m=String(e.data);if(m.startsWith('visages:'))stFaces(p,m==='visages:1');else stSnap(p,m)};
   /* Taille de la vidéo en direct ; la photo, elle, part toujours en pleine taille. */
   const net=S.stQ!=='fluide',w=tr.getSettings().width||1280;
   const tc=pc.addTransceiver(tr,{direction:'sendonly',streams:[stStream],sendEncodings:[{maxBitrate:net?12000000:4000000,scaleResolutionDownBy:Math.max(1,w/(net?1920:1280))}]});
@@ -1944,14 +2035,55 @@ async function stOffer(id){
     if(mine())await camWrite({offer:{id,k:p.k,sdp:pc.localDescription.sdp}});
   }catch(e){if(mine())stCamSay('Caméra : liaison impossible ('+(e&&(e.code||e.name)||'erreur')+').')}
 }
-async function stSnap(dc,id){
+async function stFaces(p,on){
+  p.faces=on;
+  if(!on||landmarker)return;
   try{
-    const c=document.createElement('canvas');c.width=stVideo.videoWidth;c.height=stVideo.videoHeight;
-    c.getContext('2d').drawImage(stVideo,0,0);
-    const blob=await new Promise(res=>c.toBlob(res,'image/jpeg',.93)),buf=await blob.arrayBuffer();
-    dc.send(JSON.stringify({id,size:buf.byteLength}));
+    p.dc.send('visages:chargement');
+    if(loadingFaces)return;
+    await ensureFaces();
+  }catch(e){try{p.dc.send('visages:erreur')}catch(_){}}
+}
+setInterval(()=>{
+  const p=stPeer;
+  if(!p||!p.faces||!landmarker||stSnapping||stVideo.readyState<2||p.fc.readyState!=='open'||p.fc.bufferedAmount>30000)return;
+  const f=detectLive(stVideo);
+  try{p.fc.send(packFaces(f.filter(x=>x.length>=FACE_N)))}catch(e){}
+},40);
+/* Netteté d'une image : contraste entre pixels voisins, mesuré sur le centre. */
+function sharpness(c){
+  const w=Math.min(640,c.width),h=Math.min(480,c.height),d=c.getContext('2d').getImageData((c.width-w)>>1,(c.height-h)>>1,w,h).data;
+  let s=0;
+  for(let y=1;y<h;y+=2)for(let x=1;x<w;x++){const i=(y*w+x)*4+1,a=d[i]*2-d[i-4]-d[i-w*4];s+=a*a}
+  return s;
+}
+/* Renforce légèrement les contours (les webcams donnent une image un peu molle). */
+function sharpen(c){
+  const x=c.getContext('2d'),w=c.width,h=c.height,im=x.getImageData(0,0,w,h),o=im.data,d=new Uint8ClampedArray(o),r=w*4,a=.22;
+  for(let y=1;y<h-1;y++)for(let i=y*r+4,e=(y+1)*r-4;i<e;i+=4)for(let k=i;k<i+3;k++)o[k]=d[k]+a*(4*d[k]-d[k-4]-d[k+4]-d[k-r]-d[k+r]);
+  x.putImageData(im,0,0);
+}
+let stSnapping=false;
+/* Prend quatre images en moins de 0,3 s et garde la plus nette : évite le flou quand quelqu'un bouge. */
+async function stSnap(p,id){
+  const dc=p.dc;
+  stSnapping=true;
+  try{
+    let best=null,bs=-1,c=null;
+    for(let i=0;i<4;i++){
+      if(i)await sleep(70);
+      c=c||document.createElement('canvas');c.width=stVideo.videoWidth;c.height=stVideo.videoHeight;
+      c.getContext('2d',{willReadFrequently:true}).drawImage(stVideo,0,0);
+      const s=sharpness(c);
+      if(s>bs){const old=best;best=c;bs=s;c=old}
+    }
+    const f=p.faces?detect(best,true).filter(x=>x.length>=FACE_N):[];
+    sharpen(best);
+    const blob=await new Promise(res=>best.toBlob(res,'image/jpeg',.95)),buf=await new Blob([blob,packFaces(f)]).arrayBuffer();
+    dc.send(JSON.stringify({id,size:buf.byteLength,jpeg:blob.size}));
     for(let i=0;i<buf.byteLength;i+=16384)dc.send(buf.slice(i,i+16384));
   }catch(e){try{dc.send(JSON.stringify({id,size:0}))}catch(_){}}
+  finally{stSnapping=false}
 }
 $('stQ').value=S.stQ;
 $('stQ').onchange=e=>{S.stQ=e.target.value;save();startStCam()};
@@ -2316,7 +2448,7 @@ if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.med
   new MutationObserver(start).observe(w,{attributes:true,attributeFilter:['hidden']});
 })();
 paint();fit();tick();
-if(accOn())ensureFaces();
+needFaces();
 </script>
 </body>
 </html>
