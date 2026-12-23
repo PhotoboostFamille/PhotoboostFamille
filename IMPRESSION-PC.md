@@ -105,7 +105,7 @@ La vidéo va directement de l'ordinateur à l'iPad par le Wi-Fi, sans passer par
 
 L'iPad garde tous ses boutons, cadres et effets. À la fin du compte à rebours, l'ordinateur prend la photo dans la pleine taille de la vidéo de la caméra et l'envoie à l'iPad. S'il ne répond pas, l'iPad garde l'image de la vidéo. Tiens l'iPad en paysage : en portrait, les côtés de l'image sont coupés.
 
-Si la liaison se coupe, l'iPad se reconnecte tout seul.
+Si la caméra ou la liaison se coupe, l'ordinateur relance la caméra et l'iPad se reconnecte tout seul en quelques secondes. Sinon, touche **Relancer la caméra** sur l'ordinateur.
 
 **Vidéo sur l'iPad** (sur l'écran du poste) : **Nette** (Full HD, par défaut) ou **Légère** si l'image saccade ou prend du retard. Ce réglage ne change pas la qualité des photos.
 
