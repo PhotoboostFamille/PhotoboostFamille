@@ -153,7 +153,7 @@ input[type=email],input[type=password]{min-height:48px;padding:0 .8rem;border-ra
 #stVideo{max-width:min(80vw,480px);max-height:36vh;border-radius:10px;background:#000}
 #stVideo[hidden]{display:none}
 #stCamText{font-size:max(16px,2.4vmin);font-weight:700}
-#stCamText[hidden]{display:none}
+#stCamText[hidden],#stCamRe[hidden]{display:none}
 #stLast{max-width:min(70vw,560px);max-height:36vh;border-radius:10px;background:#fff;padding:8px;box-shadow:0 2vmin 6vmin rgba(0,0,0,.5)}
 #stLast[hidden]{display:none}
 .dot{display:inline-block;width:.7em;height:.7em;border-radius:50%;background:#e4413a;margin-right:.4em}
@@ -472,6 +472,7 @@ input[type=email],input[type=password]{min-height:48px;padding:0 .8rem;border-ra
   </label>
   </div>
   <div class="menu">
+    <button type="button" id="stCamRe" hidden>Relancer la caméra</button>
     <button type="button" id="stPause">Pause</button>
     <button type="button" id="stQuit">Quitter</button>
   </div>
@@ -538,7 +539,7 @@ if(!window.HTMLDialogElement||typeof HTMLDialogElement.prototype.showModal!=='fu
   });
 }
 const app=$('app'),photo=$('photo'),video=$('video'),shot=$('shot'),num=$('num'),view=$('view'),vctx=view.getContext('2d');
-let S={paper:'10x15',orient:'auto',delay:3,mirror:false,facing:'user',frame:'none',hat:'none',stache:false,glasses:false,caption:'',keep:168,autosave:true,beard:false,showDate:false,layout:'one',printMode:'image',stDelay:10,saverMin:5,stCam:'',stQ:'net'};
+let S={paper:'10x15',orient:'auto',delay:3,mirror:false,facing:'user',frame:'none',hat:'none',stache:false,glasses:false,caption:'',keep:168,autosave:true,beard:false,showDate:false,layout:'one',printMode:'image',stDelay:10,saverMin:5,stCam:'',stCamName:'',stQ:'net'};
 try{Object.assign(S,JSON.parse(localStorage.getItem('photobooth')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('photobooth',JSON.stringify(S))}catch(e){}};
 let stream=null,lockR=null,busy=false,dataUrl='',wake=null,previewMirror=true;
@@ -1738,7 +1739,7 @@ function watchLink(pc,lost){
 let camFails=0;
 function closePcCam(name){
   const c=pcCam;if(!c)return;
-  pcCam=null;stream=null;
+  pcCam=null;stream=null;video.srcObject=null;
   if(c.off)c.off();
   if(c.pc)c.pc.close();
   if(c.shot)c.shot(null);
@@ -1779,8 +1780,8 @@ function openPcCam(){
         if(pcCam===c&&c.pc===pc){stream=st;c.end()}
       };
       try{
-        /* Après un échec : Safari ne donne la vraie adresse de l'iPad que si sa caméra est ouverte. On l'ouvre juste le temps de se connecter. */
-        if(camFails&&!own){
+        /* Après un échec : Safari ne donne la vraie adresse de l'iPad que si sa caméra est ouverte. On l'ouvre juste le temps de se connecter, un essai sur deux. */
+        if(camFails%2&&!own){
           try{const s=await navigator.mediaDevices.getUserMedia({video:true});if(pcCam===c)own=s;else s.getTracks().forEach(t=>t.stop())}catch(err){}
         }
         await pc.setRemoteDescription({type:'offer',sdp:o.sdp});
@@ -1789,6 +1790,8 @@ function openPcCam(){
         if(pcCam===c&&c.pc===pc)await camWrite({answer:{k:o.k,sdp:pc.localDescription.sdp}});
       }catch(err){if(c.pc===pc)lost()}
     };
+    /* Après une coupure de Wi-Fi, la liaison Firebase peut rester morte un moment : on la rouvre. */
+    if(camFails&&!sending){D.goOffline(fb.db);D.goOnline(fb.db)}
     c.off=D.onValue(camRef('offer'),answer,lost);
     camWrite({req:{id:c.id}}).catch(lost);
   });
@@ -1850,14 +1853,27 @@ function stopStCam(){
   if(stStream){stStream.getTracks().forEach(t=>t.stop());stStream=null}
   stVideo.srcObject=null;stVideo.hidden=true;stCamSay('');
 }
+/* L'identifiant d'une caméra change parfois quand on la rebranche (autre port USB) : on la retrouve alors par son nom,
+   sinon on prend celle qui est là. Rien n'est lancé si le navigateur ne donne pas encore les noms. */
+async function stFindCam(){
+  if(S.stCam==='on')return 'on';
+  let devs=[];
+  try{devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput'&&d.deviceId&&d.label)}catch(e){}
+  if(!devs.length||devs.some(d=>d.deviceId===S.stCam))return S.stCam;
+  return (devs.find(d=>d.label===S.stCamName)||devs[0]).deviceId;
+}
+let stCamBusy=false,stCamStop=false,stCamStill=0,stCamFrames=-1;
 async function startStCam(){
   stopStCam();
   const run=stCamRun;
+  stCamStop=false;stCamStill=0;stCamFrames=-1;
+  $('stCamRe').hidden=!S.stCam;
   if(!S.stCam){stCamList();return}
   stCamSay('Caméra : démarrage…');
+  stCamBusy=true;
   try{
     if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw{name:'NoAPI'};
-    const id=S.stCam==='on'?{}:{deviceId:{exact:S.stCam}},size={width:{ideal:2560},height:{ideal:1440}};
+    const found=await stFindCam(),id=found==='on'?{}:{deviceId:{exact:found}},size={width:{ideal:2560},height:{ideal:1440}};
     /* « min » évite les modes très lents (2 images par seconde) que certaines webcams proposent en haute définition. */
     let st;
     try{st=await navigator.mediaDevices.getUserMedia({video:Object.assign({frameRate:{min:15,ideal:30}},id,size),audio:false})}
@@ -1865,8 +1881,9 @@ async function startStCam(){
     if(run!==stCamRun||!stOn){st.getTracks().forEach(t=>t.stop());return}
     stStream=st;
     const tr=st.getVideoTracks()[0];
-    if(S.stCam==='on'&&tr.getSettings().deviceId){S.stCam=tr.getSettings().deviceId;save()}
-    tr.onended=()=>{if(run===stCamRun){stopStCam();stCamSay('Caméra débranchée. Rebranchez-la : elle repartira toute seule.')}};
+    const now=tr.getSettings().deviceId;
+    if(now){S.stCam=now;S.stCamName=tr.label||S.stCamName;save()}
+    tr.onended=()=>{if(run===stCamRun){stopStCam();stCamSay('Caméra coupée. Nouvel essai dans quelques secondes…')}};
     stVideo.srcObject=st;stVideo.hidden=false;stVideo.play().catch(()=>{});
     stCamSay('Caméra prête, en attente de l’iPad');
     stCamList();
@@ -1879,12 +1896,23 @@ async function startStCam(){
   }catch(e){
     if(run!==stCamRun)return;
     const n=e&&e.name;
-    stCamSay('Caméra : '+(n==='NotAllowedError'?'accès bloqué. Cliquez sur l’icône à gauche de l’adresse du site pour l’autoriser, puis choisissez-la à nouveau.':
-      n==='NotFoundError'||n==='OverconstrainedError'?'non détectée. Vérifiez le câble.':
-      n==='NotReadableError'?'déjà utilisée par un autre logiciel. Fermez-le, puis choisissez-la à nouveau.':'démarrage impossible ('+(n||'erreur')+').'));
+    stCamStop=n==='NotAllowedError'||n==='NoAPI';
+    stCamSay('Caméra : '+(n==='NotAllowedError'?'accès bloqué. Cliquez sur l’icône à gauche de l’adresse du site pour l’autoriser, puis sur « Relancer la caméra ».':
+      n==='NotFoundError'||n==='OverconstrainedError'?'non détectée. Vérifiez le câble, elle repartira toute seule.':
+      n==='NotReadableError'?'déjà utilisée par un autre logiciel. Fermez-le, elle repartira toute seule.':'démarrage impossible ('+(n||'erreur')+').'));
     stCamList();
-  }
+  }finally{if(run===stCamRun)stCamBusy=false}
 }
+/* Surveillance : relance la caméra si elle s'est arrêtée (câble, mise en veille, autre logiciel) ou si son image est figée. */
+setInterval(()=>{
+  if(!stOn||!S.stCam||stCamBusy||stCamStop||document.hidden)return;
+  if(!stStream){startStCam();return}
+  if(stVideo.paused)stVideo.play().catch(()=>{});
+  const f=stVideo.getVideoPlaybackQuality?stVideo.getVideoPlaybackQuality().totalVideoFrames:stVideo.currentTime;
+  stCamStill=f===stCamFrames?stCamStill+1:0;stCamFrames=f;
+  if(stCamStill>=2)startStCam();
+},4000);
+$('stCamRe').onclick=()=>startStCam();
 /* Chrome commence à 0,3 Mbit/s et monte lentement : l'image reste floue au début. On le fait partir plus haut ; il baisse seul si le Wi-Fi ne suit pas. */
 function quickStart(sdp){
   const kbps=S.stQ==='fluide'?2500:6000;
@@ -1927,10 +1955,10 @@ async function stSnap(dc,id){
 }
 $('stQ').value=S.stQ;
 $('stQ').onchange=e=>{S.stQ=e.target.value;save();startStCam()};
-$('stCam').onchange=e=>{S.stCam=e.target.value;save();startStCam()};
+$('stCam').onchange=e=>{S.stCam=e.target.value;S.stCamName=S.stCam?e.target.selectedOptions[0].textContent:'';save();startStCam()};
 if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.mediaDevices.addEventListener('devicechange',()=>{
   if(!stOn)return;
-  if(S.stCam&&!stStream)startStCam();else stCamList();
+  if(S.stCam&&!stStream&&!stCamBusy)startStCam();else stCamList();
 });
 
 /* ---------- Écran de veille : après quelques minutes sans toucher, un petit train tourne autour du sapin ----------
