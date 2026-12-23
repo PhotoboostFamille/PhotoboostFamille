@@ -110,6 +110,7 @@ Si la caméra ou la liaison se coupe, l'ordinateur relance la caméra et l'iPad 
 
 ## En cas de souci
 
+- Un filtre visage n'apparaît pas : l'iPad affiche la raison en haut de l'écran, et l'ordinateur indique « Filtre visage : 1 visage suivi ✓ » quand il en voit un. Vérifie aussi que les deux appareils ont la même version du site (écrite en bas du menu Admin).
 - « La caméra de l'ordinateur ne répond pas » : vérifie que l'écran du poste indique « Caméra prête », que les deux appareils sont sur le même Wi-Fi (pas le Wi-Fi « invité », qui sépare les appareils) et que le pare-feu de l'ordinateur laisse passer Chrome.
 
 - « Firebase n'est pas encore configuré » : l'étape 2 n'est pas faite.

@@ -83,6 +83,7 @@ dialog.big form{display:flex;flex-direction:column;flex:1;min-height:0}
 #prevF{left:2vmin}#nextF{right:2vmin}
 #label{position:absolute;left:50%;top:3vmin;transform:translateX(-50%);z-index:3;padding:.5em 1.1em;border-radius:99px;background:rgba(10,16,32,.6);font-weight:700;font-size:max(16px,2.4vmin);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .3s}
 #label.on{opacity:1}
+#label.on~#fxHint{visibility:hidden}
 /* Défilement fait à la main (pas de scroll natif) : sur les vieux iPad, le gap et la marge de droite d'une rangée qui défile n'existaient pas, et la rangée restait bloquée. */
 #lenses{--b:max(60px,10vmin);position:absolute;left:0;right:0;bottom:2.5vmin;z-index:3;overflow:hidden;padding:1.6vmin 0;touch-action:none}
 #lensTrack{display:-webkit-box;display:flex;padding-left:calc(50% - var(--b)/2);will-change:transform}
@@ -149,6 +150,11 @@ input[type=email],input[type=password]{min-height:48px;padding:0 .8rem;border-ra
 #station h1{font-size:max(28px,5vmin)}
 #stState{font-size:max(18px,3vmin);font-weight:700}
 #stInfo{font-size:max(16px,2.4vmin);opacity:.85;line-height:1.4;max-width:46em}
+#fxHint{position:absolute;z-index:3;left:50%;top:max(3vmin,env(safe-area-inset-top));-webkit-transform:translateX(-50%);transform:translateX(-50%);max-width:70vw;padding:.5em 1.1em;border-radius:1.4em;background:rgba(10,16,32,.7);font-weight:700;font-size:max(16px,2.4vmin);text-align:center;pointer-events:none}
+#fxHint[hidden]{display:none}
+#stFx{font-size:max(15px,2.2vmin)}
+#stFx[hidden]{display:none}
+.ver{margin-top:1rem;font-size:.85rem;opacity:.65;text-align:center}
 #stPics{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:3vmin}
 #stVideo{max-width:min(80vw,480px);max-height:36vh;border-radius:10px;background:#000}
 #stVideo[hidden]{display:none}
@@ -301,6 +307,7 @@ input[type=email],input[type=password]{min-height:48px;padding:0 .8rem;border-ra
       <div id="lenses" aria-label="Effets : faites glisser, puis touchez le rond pour prendre la photo"></div>
       <div id="ring"></div>
       <button type="button" id="galCam" aria-label="Ouvrir la galerie"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 8.5 6.2 9.6a2.5 2.5 0 0 0-1.4 3.2l4.6 12.3a2.5 2.5 0 0 0 3.2 1.4l1.8-.7"/><rect x="11" y="4" width="16" height="22" rx="3.5" transform="rotate(8 19 15)"/><circle cx="19.5" cy="11.5" r="2.2"/><path d="M13.6 21.5c2.6-3.6 6-4.6 10.8-2.6"/></svg></button>
+      <div id="fxHint" role="status" hidden></div>
       <div id="num" aria-live="assertive"></div>
       <div id="msg" hidden><p id="msgText"></p><button class="pill main" id="retry">Réessayer</button></div>
     </div>
@@ -444,6 +451,7 @@ input[type=email],input[type=password]{min-height:48px;padding:0 .8rem;border-ra
     <p class="admT">Session</p>
     <button class="pill" type="button" id="admOut">Se déconnecter</button>
     <button class="pill" type="button" id="admClose">Fermer</button>
+    <p class="ver" id="ver"></p>
   </div>
 </dialog>
 
@@ -451,6 +459,7 @@ input[type=email],input[type=password]{min-height:48px;padding:0 .8rem;border-ra
   <h1>Poste d’impression et caméra</h1>
   <p id="stState"><span class="dot" id="stDot"></span><span id="stText">Connexion…</span></p>
   <p id="stCamText" role="status" hidden></p>
+  <p id="stFx" hidden></p>
   <div id="stPics">
     <video id="stVideo" autoplay playsinline muted hidden></video>
     <img id="stLast" alt="Dernière photo imprimée" hidden>
@@ -542,7 +551,7 @@ let S={paper:'10x15',orient:'auto',delay:3,mirror:false,facing:'user',frame:'non
 try{Object.assign(S,JSON.parse(localStorage.getItem('photobooth')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('photobooth',JSON.stringify(S))}catch(e){}};
 let stream=null,lockR=null,busy=false,dataUrl='',wake=null,previewMirror=true;
-let camPC=false,camTaken=false,pcCam=null,pcFacesT=0,pcFaceFail=false; /* caméra de l'ordinateur : voir plus bas */
+let camPC=false,camTaken=false,pcCam=null,pcFacesT=0,pcFaceAsk=0,pcFaceLoad=false,pcFaceFail=false; /* caméra de l'ordinateur : voir plus bas */
 let landmarker=null,loadingFaces=false,faces=[],frameN=0;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const accOn=()=>S.hat!=='none'||S.stache||S.glasses||S.beard;
@@ -624,7 +633,7 @@ function status(t){$('fxStatus').textContent=t}
 let faceTry=null,faceSeen=false,faceT0=0,faceErrs=0,faceTs=0,faceCv=null,makeFaces=null;
 async function ensureFaces(){
   if(landmarker||loadingFaces)return;
-  loadingFaces=true;status('Chargement des accessoires…');flashLabel('Chargement des filtres…');
+  loadingFaces=true;status('Chargement des accessoires…');
   try{
     const m=await import(VISION+'/vision_bundle.mjs');
     const fs=await m.FilesetResolver.forVisionTasks(VISION+'/wasm');
@@ -914,7 +923,7 @@ function tick(){
   requestAnimationFrame(tick);
   if(app.dataset.s==='review'||document.hidden||video.readyState<2||!video.videoWidth)return;
   if(!accOn())faces=[];
-  else if(pcFaces()){if(performance.now()-pcFacesT>700)faces=[]}
+  else if(pcFaces()){if(performance.now()-pcFacesT>1500)faces=[]}
   else if(landmarker&&(++frameN%2===0))faces=detectLive(video);
   pk=render(vctx,view.width,view.height,previewMirror,faces);
 }
@@ -1771,6 +1780,24 @@ $('stPause').onclick=()=>{stPaused=!stPaused;$('stPause').textContent=stPaused?'
 $('stQuit').onclick=stopStation;
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&stOn)keepAwake()});
 
+/* ---------- Version : une page gardée en mémoire (surtout l'icône sur l'écran d'accueil de l'iPad) se recharge si le site a changé ---------- */
+const pageDate=new Date(document.lastModified);
+$('ver').textContent='Version du '+pageDate.toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+' (la même sur les deux appareils)';
+async function checkVersion(){
+  /* Jamais pendant l'utilisation : seulement sur l'accueil, sans fenêtre ouverte, avant d'avoir tapé le code. */
+  const idle=()=>!started&&!busy&&!stOn&&!sending&&!signedIn()&&!$('welcome').hidden&&!document.querySelector('dialog[open]');
+  if(!idle())return;
+  try{
+    const q=await fetch(location.pathname+'?v='+Date.now(),{method:'HEAD',cache:'no-store'}),h=q.ok&&q.headers.get('last-modified');
+    if(!h||new Date(h)-pageDate<2000||!idle())return;
+    if(sessionStorage.getItem('photobooth-v')===h)return; /* déjà essayé : on ne tourne pas en rond */
+    sessionStorage.setItem('photobooth-v',h);
+    location.replace(location.pathname+'?v='+Date.parse(h));
+  }catch(e){}
+}
+setTimeout(checkVersion,500);setInterval(checkVersion,5*60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion()});
+
 /* ---------- Caméra de l'ordinateur en direct sur l'iPad (WebRTC) ----------
    La vidéo et les photos vont directement de l'ordinateur à l'iPad par le Wi-Fi : elles ne passent pas par Firebase.
    Firebase sert seulement à la mise en relation, dans jobs/camera, protégé par les mêmes règles que les impressions
@@ -1804,23 +1831,39 @@ let camFails=0;
    L'iPad ne les cherche lui-même qu'avec sa propre caméra, ou si l'ordinateur n'y arrive pas. */
 function pcFaces(){return camPC&&!pcFaceFail}
 function needFaces(){
-  const on=accOn();
-  if(pcFaces()){const d=pcCam&&pcCam.dc;if(d&&d.readyState==='open')d.send('visages:'+(on?1:0))}
-  else if(on)ensureFaces().catch(()=>{});
+  const on=accOn(),d=camPC&&pcCam&&pcCam.dc;
+  /* On demande toujours à l'ordinateur, même après un échec : dès qu'il répond, il reprend la main. */
+  if(d&&d.readyState==='open'){
+    if(on&&!pcFaceAsk)pcFaceAsk=performance.now();
+    if(!on)pcFaceAsk=0;
+    d.send('visages:'+(on?1:0));
+  }
+  if(on&&!pcFaces())ensureFaces().catch(()=>{});
 }
-/* Un visage = 478 points, x et y sur 16 bits (de -1 à 2, car un visage peut dépasser de l'image). */
-const FACE_N=478;
-function packFaces(list){
-  const a=new Uint16Array(list.length*FACE_N*2);let i=0;
-  const q=v=>Math.max(0,Math.min(65535,Math.round((v+1)/3*65535)));
-  for(const f of list)for(let k=0;k<FACE_N;k++){a[i++]=q(f[k].x);a[i++]=q(f[k].y)}
-  return a.buffer;
+function pcFaceGiveUp(){
+  if(pcFaceFail)return;
+  pcFaceFail=true;faces=[];
+  toast('L’ordinateur ne trouve pas les visages : l’iPad s’en charge. Rechargez la page sur l’ordinateur.');
+  needFaces();
 }
-function unpackFaces(buf){
-  const a=new Uint16Array(buf),out=[],n=FACE_N*2;
-  for(let i=0;i+n<=a.length;i+=n){const f=[];for(let k=0;k<n;k+=2)f.push({x:a[i+k]/65535*3-1,y:a[i+k+1]/65535*3-1});out.push(f)}
-  return out;
-}
+/* Seuls les points utiles au dessin des accessoires voyagent (voir dress). Un nouvel accessoire peut en demander d'autres : les ajouter ici. */
+const FACE_PTS=[0,2,10,17,33,152,234,263,454];
+const packFaces=l=>l.map(f=>FACE_PTS.map(k=>[+f[k].x.toFixed(4),+f[k].y.toFixed(4)]));
+const unpackFaces=l=>l.map(a=>{const f=new Array(478);FACE_PTS.forEach((k,i)=>{f[k]={x:a[i][0],y:a[i][1]}});return f});
+/* Dit à l'écran pourquoi un filtre choisi n'apparaît pas. */
+let faceLast=0;
+setInterval(()=>{
+  const h=$('fxHint'),t=performance.now();
+  if(!started||!accOn()||!stream||app.dataset.s!=='live'||faces.length){h.hidden=true;faceLast=t;return}
+  let m='Filtre : aucun visage trouvé. Approchez-vous, face à la caméra.';
+  if(pcFaces()){
+    if(pcFacesT<pcFaceAsk||!pcFacesT){
+      m=pcFaceLoad?'Filtre : chargement sur l’ordinateur…':'Filtre : attente de l’ordinateur…';
+      if(pcFaceAsk&&t-pcFaceAsk>(pcFaceLoad?12000:5000)){pcFaceGiveUp();return}
+    }else if(t-pcFacesT>5000){pcFaceGiveUp();return}
+  }else if(!landmarker)m=loadingFaces?'Filtre : chargement…':'Filtre indisponible sur cet iPad.';
+  h.textContent=m;h.hidden=t-faceLast<1200;
+},300);
 function closePcCam(name){
   const c=pcCam;if(!c)return;
   pcCam=null;stream=null;video.srcObject=null;
@@ -1846,15 +1889,15 @@ function openPcCam(){
       watchLink(pc,()=>{if(c.pc===pc)lost()});
       pc.ondatachannel=e=>{
         const dc=e.channel;dc.binaryType='arraybuffer';
-        if(dc.label==='visages'){dc.onmessage=m=>{if(pcCam===c&&pcFaces()){faces=unpackFaces(m.data);pcFacesT=performance.now()}};return}
-        c.dc=dc;pcFaceFail=false;
+        c.dc=dc;pcFaceLoad=false;pcFaceAsk=0;
         if(dc.readyState==='open')needFaces();else dc.onopen=()=>{if(pcCam===c)needFaces()};
         dc.onclose=()=>{if(c.dc===dc)lost()};
         dc.onmessage=m=>{
           if(pcCam!==c)return;
           if(m.data==='taken'){camTaken=true;closePcCam('Taken');showError({name:'Taken'})}
-          else if(m.data==='visages:chargement')flashLabel('Chargement des filtres…');
-          else if(m.data==='visages:erreur'){pcFaceFail=true;needFaces()}
+          else if(m.data==='visages:chargement')pcFaceLoad=true;
+          else if(m.data==='visages:erreur')pcFaceGiveUp();
+          else if(typeof m.data==='string'&&m.data[0]==='['){if(accOn()){pcFaceFail=false;faces=unpackFaces(JSON.parse(m.data));pcFacesT=performance.now()}}
           else if(c.onData)c.onData(m.data);
         };
       };
@@ -1890,7 +1933,7 @@ function pcStill(){
   const c=pcCam;
   if(!camPC||!c||!c.dc||c.dc.readyState!=='open')return Promise.resolve(null);
   return new Promise(res=>{
-    const id=camId();let size=0,got=0,jpeg=0,parts=null;
+    const id=camId();let size=0,got=0,found=[],parts=null;
     const done=im=>{clearTimeout(t);c.shot=c.onData=null;res(im)};
     const t=setTimeout(()=>{toast('L’ordinateur n’a pas envoyé la photo : image de la vidéo gardée.',3000);done(null)},6000);
     c.shot=done;
@@ -1899,15 +1942,14 @@ function pcStill(){
         const h=JSON.parse(d);parts=null;
         if(h.id!==id)return;
         if(!h.size)return done(null);
-        size=h.size;jpeg=h.jpeg;got=0;parts=[];
+        size=h.size;found=h.faces||[];got=0;parts=[];
         return;
       }
       if(!parts)return;
       parts.push(d);got+=d.byteLength;
       if(got<size)return;
-      const all=new Blob(parts),u=URL.createObjectURL(all.slice(0,jpeg,'image/jpeg')),im=new Image();
-      const buf=new Uint8Array(size);let o=0;for(const p of parts){buf.set(new Uint8Array(p),o);o+=p.byteLength}
-      im.faces=unpackFaces(buf.slice(jpeg).buffer);parts=null;
+      const u=URL.createObjectURL(new Blob(parts,{type:'image/jpeg'})),im=new Image();parts=null;
+      im.faces=unpackFaces(found);
       im.onload=async()=>{try{if(im.decode)await im.decode()}catch(e){}done(im);setTimeout(()=>URL.revokeObjectURL(u),10000)};
       im.onerror=()=>{URL.revokeObjectURL(u);done(null)};
       im.src=u;
@@ -1933,7 +1975,7 @@ async function stCamList(){
   sel.value=S.stCam;
 }
 function stClosePeer(msg){
-  const p=stPeer;stPeer=null;if(!p)return;
+  const p=stPeer;stPeer=null;$('stFx').hidden=true;if(!p)return;
   if(msg&&p.dc.readyState==='open'){try{p.dc.send(msg)}catch(e){}setTimeout(()=>p.pc.close(),300)}
   else p.pc.close();
 }
@@ -2014,7 +2056,7 @@ function quickStart(sdp){
 }
 async function stOffer(id){
   stClosePeer('taken');
-  const pc=new RTCPeerConnection(RTC),tr=stStream.getVideoTracks()[0],p=stPeer={pc,k:camId(),dc:pc.createDataChannel('photo'),fc:pc.createDataChannel('visages',{ordered:false,maxRetransmits:0}),faces:false};
+  const pc=new RTCPeerConnection(RTC),tr=stStream.getVideoTracks()[0],p=stPeer={pc,k:camId(),dc:pc.createDataChannel('photo'),faces:false};
   const mine=()=>stPeer===p;
   const gone=()=>{if(mine()){stClosePeer();stCamSay('iPad déconnecté, en attente de l’iPad')}};
   watchLink(pc,gone);
@@ -2036,19 +2078,20 @@ async function stOffer(id){
   }catch(e){if(mine())stCamSay('Caméra : liaison impossible ('+(e&&(e.code||e.name)||'erreur')+').')}
 }
 async function stFaces(p,on){
-  p.faces=on;
+  p.faces=on;$('stFx').hidden=!on;$('stFx').textContent='Filtre visage : chargement…';
   if(!on||landmarker)return;
   try{
     p.dc.send('visages:chargement');
     if(loadingFaces)return;
     await ensureFaces();
-  }catch(e){try{p.dc.send('visages:erreur')}catch(_){}}
+  }catch(e){$('stFx').textContent='Filtre visage : chargement impossible ('+(e&&(e.name||e.type)||'erreur')+').';try{p.dc.send('visages:erreur')}catch(_){}}
 }
 setInterval(()=>{
   const p=stPeer;
-  if(!p||!p.faces||!landmarker||stSnapping||stVideo.readyState<2||p.fc.readyState!=='open'||p.fc.bufferedAmount>30000)return;
+  if(!p||!p.faces||!landmarker||stSnapping||stVideo.readyState<2||p.dc.readyState!=='open'||p.dc.bufferedAmount>20000)return;
   const f=detectLive(stVideo);
-  try{p.fc.send(packFaces(f.filter(x=>x.length>=FACE_N)))}catch(e){}
+  $('stFx').textContent=f.length?`Filtre visage : ${plural(f.length,'visage')} suivi${f.length>1?'s':''} ✓`:'Filtre visage : aucun visage trouvé';
+  try{p.dc.send(JSON.stringify(packFaces(f)))}catch(e){}
 },40);
 /* Netteté d'une image : contraste entre pixels voisins, mesuré sur le centre. */
 function sharpness(c){
@@ -2077,10 +2120,10 @@ async function stSnap(p,id){
       const s=sharpness(c);
       if(s>bs){const old=best;best=c;bs=s;c=old}
     }
-    const f=p.faces?detect(best,true).filter(x=>x.length>=FACE_N):[];
+    const f=p.faces?detect(best,true):[];
     sharpen(best);
-    const blob=await new Promise(res=>best.toBlob(res,'image/jpeg',.95)),buf=await new Blob([blob,packFaces(f)]).arrayBuffer();
-    dc.send(JSON.stringify({id,size:buf.byteLength,jpeg:blob.size}));
+    const blob=await new Promise(res=>best.toBlob(res,'image/jpeg',.95)),buf=await blob.arrayBuffer();
+    dc.send(JSON.stringify({id,size:buf.byteLength,faces:packFaces(f)}));
     for(let i=0;i<buf.byteLength;i+=16384)dc.send(buf.slice(i,i+16384));
   }catch(e){try{dc.send(JSON.stringify({id,size:0}))}catch(_){}}
   finally{stSnapping=false}
