@@ -83,9 +83,12 @@ dialog.big form{display:flex;flex-direction:column;flex:1;min-height:0}
 #prevF{left:2vmin}#nextF{right:2vmin}
 #label{position:absolute;left:50%;top:3vmin;transform:translateX(-50%);z-index:3;padding:.5em 1.1em;border-radius:99px;background:rgba(10,16,32,.6);font-weight:700;font-size:max(16px,2.4vmin);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .3s}
 #label.on{opacity:1}
-#lenses{--b:max(60px,10vmin);position:absolute;left:0;right:0;bottom:2.5vmin;z-index:3;display:flex;gap:2.2vmin;overflow-x:auto;scroll-snap-type:x mandatory;padding:1.6vmin calc(50% - var(--b)/2);scrollbar-width:none;-webkit-overflow-scrolling:touch}
+/* Défilement fait à la main (pas de scroll natif) : sur les vieux iPad, le gap et la marge de droite d'une rangée qui défile n'existaient pas, et la rangée restait bloquée. */
+#lenses{--b:max(60px,10vmin);position:absolute;left:0;right:0;bottom:2.5vmin;z-index:3;overflow:hidden;padding:1.6vmin 0;touch-action:none}
+#lensTrack{display:-webkit-box;display:flex;padding-left:calc(50% - var(--b)/2);will-change:transform}
+#lensTrack.anim{transition:transform .28s cubic-bezier(.2,.8,.3,1)}
 #lenses::-webkit-scrollbar{display:none}
-#lenses button{flex:none;width:var(--b);height:var(--b);border-radius:50%;border:0;padding:0;background:rgba(255,255,255,.22);font-size:calc(var(--b)*.55);line-height:1;scroll-snap-align:center;cursor:pointer;transition:transform .2s;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#lenses button{flex:none;-webkit-box-flex:0;margin-right:2.2vmin;width:var(--b);height:var(--b);border-radius:50%;border:0;padding:0;background:rgba(255,255,255,.22);font-size:calc(var(--b)*.55);line-height:1;scroll-snap-align:center;cursor:pointer;transition:transform .2s;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 #lenses button.sel{background:rgba(255,255,255,.4);transform:scale(1.05)}
 #ring{position:absolute;left:50%;bottom:2.5vmin;z-index:4;width:calc(max(60px,10vmin) + 3.2vmin + 14px);height:calc(max(60px,10vmin) + 3.2vmin + 14px);margin-left:calc((max(60px,10vmin) + 3.2vmin + 14px)/-2);border-radius:50%;border:max(5px,.9vmin) solid #fff;box-shadow:0 0 2vmin rgba(0,0,0,.35);pointer-events:none}
 [data-s=review] #lenses,[data-s=review] #ring,[data-s=review] #galCam,[data-s=count] #lenses,[data-s=count] #ring,[data-s=count] #galCam,#shutter{display:none!important}
@@ -94,7 +97,7 @@ dialog.big form{display:flex;flex-direction:column;flex:1;min-height:0}
 #galCam{--b:max(60px,10vmin);--g:calc(var(--b)*.78);position:absolute;z-index:3;left:calc(50% - (var(--b) + 3.2vmin + 14px)/2 - 3vmin - var(--g));bottom:calc(2.5vmin + 1.6vmin + (var(--b) - var(--g))/2);width:var(--g);height:var(--g);border:0;padding:0;background:none;color:#fff;cursor:pointer;filter:drop-shadow(0 .3vmin 1vmin rgba(0,0,0,.55));will-change:transform,opacity}
 #galCam svg{width:100%;height:100%}
 #view{touch-action:none}
-#galCam:active{scale:.92}
+#galCam.anim{transition:transform .28s cubic-bezier(.2,.8,.3,1),opacity .28s}
 #welcome{position:fixed;inset:0;z-index:50;background:radial-gradient(circle at 50% 45%,#2a3c60 0,var(--bg) 60%,var(--deep) 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4vmin;padding:6vmin;text-align:center;transition:opacity .4s ease}
 #welcome.off{opacity:0;pointer-events:none}
 #welcome[hidden]{display:none}
@@ -1051,30 +1054,59 @@ const LENSES=[
   ['🤶','Père Noël complet',{hat:'santa',beard:true}],
   ['🕶️','Gentleman',{hat:'top',stache:true,glasses:true}]
 ];
-const lensBox=$('lenses');let lens=0;
+const lensBox=$('lenses'),lensTrack=document.createElement('div');let lens=0;
+lensTrack.id='lensTrack';lensBox.append(lensTrack);
 function applyLens(i,announce){
   lens=i;const e=LENSES[i][2];
   S.hat=e.hat||'none';S.stache=!!e.stache;S.glasses=!!e.glasses;S.beard=!!e.beard;save();
-  [...lensBox.children].forEach((b,k)=>b.classList.toggle('sel',k===i));
+  [...lensTrack.children].forEach((b,k)=>b.classList.toggle('sel',k===i));
   if(accOn())ensureFaces();
   if(announce)flashLabel(LENSES[i][1]);
 }
-function centerLens(i,smooth){const b=lensBox.children[i];lensBox.scrollTo({left:b.offsetLeft-(lensBox.clientWidth-b.offsetWidth)/2,behavior:smooth?'smooth':'auto'})}
+/* Position de la rangée : 0 = premier rond (sans effet) au centre, de plus en plus négatif vers la droite. */
+let lensX=0;
+const lensPos=i=>{const c=lensTrack.children;return -(c[i].offsetLeft-c[0].offsetLeft)};
+function setLensX(x,anim){
+  lensX=x;lensTrack.classList.toggle('anim',!!anim);
+  lensTrack.style.transform=lensTrack.style.webkitTransform='translate3d('+x+'px,0,0)';
+  const g=$('galCam');g.classList.toggle('anim',!!anim);
+  g.style.transform=g.style.webkitTransform='translate3d('+Math.min(0,x)+'px,0,0)';
+  g.style.opacity=String(Math.max(0,1+x/120));g.style.pointerEvents=x<-60?'none':'';
+}
+function centerLens(i,smooth){setLensX(lensPos(i),smooth)}
+function nearestLens(x){let best=0,bd=1e9;for(let k=0;k<LENSES.length;k++){const d=Math.abs(lensPos(k)-x);if(d<bd){bd=d;best=k}}return best}
+const ld={id:null,x0:0,start:0,moved:false,hist:[]};
 LENSES.forEach(([emo,name],i)=>{
   const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',name);
   if(i===0)b.className='none';else b.textContent=emo;
-  b.onclick=()=>{if(i===lens)shoot();else{centerLens(i,true);applyLens(i,true)}};
-  lensBox.append(b);
+  b.onclick=()=>{if(ld.moved)return;if(i===lens)shoot();else{centerLens(i,true);applyLens(i,true)}};
+  lensTrack.append(b);
 });
-lensBox.addEventListener('scroll',()=>{
-  const g=$('galCam'),sl=lensBox.scrollLeft;g.style.transform='translateX('+(-sl)+'px)';g.style.opacity=String(Math.max(0,1-sl/120));g.style.pointerEvents=sl>60?'none':'';
-  clearTimeout(lensBox.t);
-  lensBox.t=setTimeout(()=>{
-    const mid=lensBox.scrollLeft+lensBox.clientWidth/2;let best=0,bd=1e9;
-    [...lensBox.children].forEach((b,k)=>{const d=Math.abs(b.offsetLeft+b.offsetWidth/2-mid);if(d<bd){bd=d;best=k}});
-    if(best!==lens)applyLens(best,true);
-  },120);
-},{passive:true});
+lensBox.addEventListener('pointerdown',e=>{
+  if(ld.id!==null)return;
+  ld.id=e.pointerId;ld.x0=e.clientX;ld.start=lensX;ld.moved=false;ld.hist=[[performance.now(),e.clientX]];
+  lensTrack.classList.remove('anim');
+});
+lensBox.addEventListener('pointermove',e=>{
+  if(e.pointerId!==ld.id)return;
+  const dx=e.clientX-ld.x0;
+  if(!ld.moved){if(Math.abs(dx)<8)return;ld.moved=true;try{lensBox.setPointerCapture(e.pointerId)}catch(_){}}
+  const min=lensPos(LENSES.length-1);let x=ld.start+dx;
+  if(x>0)x=x/3;else if(x<min)x=min+(x-min)/3;
+  setLensX(x,false);
+  ld.hist.push([performance.now(),e.clientX]);if(ld.hist.length>6)ld.hist.shift();
+});
+function lensEnd(e){
+  if(e.pointerId!==ld.id)return;
+  ld.id=null;if(!ld.moved)return;
+  const h=ld.hist,a=h[0],z=h[h.length-1],v=(z[1]-a[1])/Math.max(16,z[0]-a[0]);
+  const i=nearestLens(lensX+v*180);
+  centerLens(i,true);if(i!==lens)applyLens(i,true);
+  /* Le clic qui suit un glissement est ignoré, puis on rend les ronds touchables. */
+  setTimeout(()=>{ld.moved=false},50);
+}
+lensBox.addEventListener('pointerup',lensEnd);
+lensBox.addEventListener('pointercancel',lensEnd);
 {
   const cur=LENSES.findIndex(([,,e])=>(e.hat||'none')===S.hat&&!!e.stache===S.stache&&!!e.glasses===S.glasses&&!!e.beard===S.beard);
   applyLens(cur<0?0:cur,false);
